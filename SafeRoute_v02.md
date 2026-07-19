@@ -1,6 +1,6 @@
 # SafeRoute – Projektkonzept
 **Offline-KI-Fluchtrouten-App für die Zivilbevölkerung**
-Version 0.2 | April 2026 | Status: Ideenphase (bereinigt nach Beratungsrunden 1–4)
+Version 0.3 | Juli 2026 | Status: Phase 1 in Umsetzung (konsolidiert: Stack, KI-Scope und Gewichtungslogik mit Design-Doc abgeglichen; Social-Routing entschärft)
 
 ---
 
@@ -35,7 +35,7 @@ Menschen in Krisensituationen (Krieg, Naturkatastrophen, Blackout) haben kein To
 3. **Offline-KI-Assistent** – Gemma 4 (2B) lokal auf dem Gerät: Fragen stellen, Situationsanalyse, Entscheidungshilfe
 4. **Gefahren-Layer** – Echtzeit-Warnungen von NINA, KATWARN, GDACS, DWD als Overlay auf der Karte
 5. **Background-Sync** – App aktualisiert Gefahrendaten im Hintergrund ohne aktive Öffnung. Letzter Sync-Zeitpunkt immer prominent sichtbar.
-6. **Social-Media-Routing** – Öffentliche Social-Media-Signale (Telegram, X) werden on-device auf Plausibilität geprüft (Anti-Fake) und fließen gewichtet ins Routing ein. Verifizierte Meldungen erscheinen zusätzlich als Gefahren-Layer auf der Karte. Der Nutzer sieht nur einen einzeiligen Hinweis: *„Soziale Quellen einbezogen."* oder *„Nur Behördendaten."*
+6. **Social-Gefahren-Layer (Anzeige, kein Routing-Einfluss)** – Öffentliche Social-Media-Signale (Telegram, X) werden on-device auf Plausibilität geprüft (Anti-Fake) und erscheinen ab Score ≥ 70 als eigener, klar gekennzeichneter Gefahren-Layer auf der Karte. **Ins Routing fließen sie zunächst nicht ein.** Routing-Einfluss ist eine separate, spätere Entscheidung — erst nachdem ein adversarialer Red-Team-Test gezeigt hat, dass die Anti-Fake-Pipeline gezielte Falschmeldungen zuverlässig abweist (siehe Roadmap Phase 3). Der Nutzer sieht einen einzeiligen Hinweis: *„Soziale Quellen angezeigt."* oder *„Nur Behördendaten."*
 
 ### Routing-Gewichtungslogik (intern, nicht sichtbar für Nutzer)
 
@@ -45,13 +45,16 @@ Quelle                        | Gewicht | Bedingung
 NINA                          |   10    | Immer
 KATWARN                       |    9    | Immer
 GDACS / DWD                   |    8    | Immer
-Social Media (verifiziert)    |    5    | Anti-Fake bestanden (Score ≥ 70)
-Social Media (nicht verifiz.) |    2    | Geo-Tag + min. 50 Weiterleitungen / 100 Interakt.
+Social Media (verifiziert)    |    5    | GESPERRT bis Red-Team-Test bestanden (Phase 3b);
+                              |         | danach: Anti-Fake-Score ≥ 70
+Social Media (nicht verifiz.) |    0    | Nie Routing-Einfluss (nur ggf. Anzeige-Layer)
 ```
 
-Anti-Fake-Prüfung (on-device, Gemma 2B): Geo-Konsistenz · Zeitfenster (≤ 2h) · Quellenstreuung (≥ 3 unabh. Accounts) · Clickbait-Erkennung → Score 0–100; Routing-Einfluss nur ab Score ≥ 70.
+Anti-Fake-Prüfung (on-device, Gemma 2B): Geo-Konsistenz · Zeitfenster (≤ 2h) · Quellenstreuung (≥ 3 unabh. Accounts) · Clickbait-Erkennung → Score 0–100; Anzeige im Layer nur ab Score ≥ 70.
 
-UI-Hinweis: Einzeiliger, nicht-modaler Text — *„Route aktualisiert."* + *„Soziale Quellen einbezogen."* / *„Nur Behördendaten."*
+**Bekannte Grenze (ehrlich benannt):** Ein 2B-Modell kann koordinierte Desinformation nicht zuverlässig erkennen. Wer mit wenigen Accounts und Geo-Tags Fluchtrouten umleiten kann, ist das zentrale Bedrohungsszenario dieser App — deshalb Anzeige vor Einfluss, und Einfluss nur nach bestandenem Red-Team-Test.
+
+UI-Hinweis: Einzeiliger, nicht-modaler Text — *„Route aktualisiert."* + *„Soziale Quellen angezeigt."* / *„Nur Behördendaten."*
 
 ### Erweiterungen (Post-MVP)
 
@@ -80,7 +83,7 @@ UI-Hinweis: Einzeiliger, nicht-modaler Text — *„Route aktualisiert."* + *„
 
 ## 5. Alleinstellungsmerkmale (USPs)
 
-1. **100% offline-fähig** – funktioniert auch ohne Strom-/Mobilfunknetz
+1. **Offline-fähig** – funktioniert ohne Internet- und Mobilfunkverbindung (solange das Gerät Akku hat)
 2. **Radikal einfach** – eine Route, eine Entscheidung (Zielland), kein Overload
 3. **Persönliches Profil beeinflusst Route** – kein anderes Tool macht das
 4. **KI lokal auf dem Gerät** – keine Daten in die Cloud, volle Privatsphäre
@@ -112,8 +115,8 @@ UI-Hinweis: Einzeiliger, nicht-modaler Text — *„Route aktualisiert."* + *„
 │ Offline-Kern │ Online-Layer (optional)  │
 │              │                          │
 │ OSM-Karten   │ NINA / KATWARN API       │
-│ GraphHopper  │ GDACS / DWD              │
-│ Gemma 4 (2B) │ Telegram / X (Routing)   │
+│ Valhalla     │ GDACS / DWD              │
+│ Gemma 4 (2B) │ Telegram / X (Anzeige)   │
 │ SQLite lokal │ Background-Sync Service  │
 └──────────────┴──────────────────────────┘
 ```
@@ -122,26 +125,26 @@ UI-Hinweis: Einzeiliger, nicht-modaler Text — *„Route aktualisiert."* + *„
 |---|---|---|---|
 | App-Framework | Flutter | Open Source | kostenlos |
 | Offline-Karten | OpenStreetMap | ODbL | kostenlos |
-| Routing-Engine | GraphHopper | Apache 2.0 | kostenlos |
+| Routing-Engine | Valhalla | MIT | kostenlos |
 | On-Device KI | Gemma 4 (2B) | Apache 2.0 | kostenlos |
 | Gefahren-Feeds | NINA, KATWARN, GDACS, DWD | Öffentlich | kostenlos |
-| Social Routing | Telegram API, X API | Lizenzpflichtig | gering |
+| Social-Layer | Telegram API, X API | Lizenzpflichtig | offen — X-API-Preise sind erheblich; ggf. nur Telegram, Entscheidung vor Phase 3 |
 | Datenbank lokal | SQLite | Open Source | kostenlos |
 
 ### KI-Scope (fixiert – nicht erweiterbar ohne explizite Entscheidung)
 
-Gemma 2B beantwortet in SafeRoute genau vier Dinge:
+Gemma 2B beantwortet in SafeRoute genau vier Dinge (identische Liste im Design-Doc — dieses Dokument ist die Quelle der Wahrheit):
 1. **Situationsfragen des Nutzers** – „Ist diese Route sicher?" / „Was soll ich mitnehmen?"
-2. **Plausibilitätsprüfung Social-Routing-Signale** – Einfache Geo/Interaktions-Prüfung für stilles Routing (Gewicht 2–3)
-3. **Anti-Fake-Analyse für Social-Gefahren-Layer** – Vollständige 5-stufige Plausibilitätsprüfung (Geo, Zeit, Quellenstreuung, Sprache) → Vertrauens-Score 0–100; Anzeige nur ab ≥ 70
-4. **Routenentscheidungslogik** – Aggregation aller Gewichtungsscores zur finalen Routenwahl
+2. **Anti-Fake-Analyse für den Social-Gefahren-Layer** – Vollständige Plausibilitätsprüfung (Geo, Zeit, Quellenstreuung, Sprache) → Vertrauens-Score 0–100; Anzeige nur ab ≥ 70
+3. **Plausibilitätsprüfung Social-Signale für Routing-Einfluss** – GESPERRT bis Red-Team-Test bestanden (Phase 3b)
+4. **Routenentscheidungslogik** – Aggregation der Behörden-Gewichtungsscores zur finalen Routenwahl
 
 Alles andere ist kein KI-Problem.
 
 ### Technische Kennzahl (KPI Phase 1)
 
-> **Maximale Sync-Latenz: ≤ 10 Minuten** zwischen realem Ereignis und Gefahren-Layer-Update.
-> Wird in Phase 2 gemessen und dokumentiert.
+> **Maximale Sync-Latenz: ≤ 15 Minuten** im Hintergrund (technisches Minimum von Android WorkManager) — zusätzlich frische Daten bei jedem App-Start.
+> Wird in Phase 2 gemessen und dokumentiert. Hinzu kommt die nicht beeinflussbare Latenz der Behörden-Feeds selbst.
 
 ---
 
@@ -167,7 +170,7 @@ Phase 1 – Fundament (Monate 1–3)              [Hobby | Experiment]
 ├── GitHub Repository aufsetzen (Public, MIT)
 ├── README mit Vision + Roadmap
 ├── Offline-Karte DACH integrieren (OSM)
-├── Basis-Routing mit GraphHopper
+├── Basis-Routing mit Valhalla
 ├── NINA-API + KATWARN anbinden
 └── → Phase 1 ist ein Experiment, kein Launch.
     Ziel: 10 Testnutzer in simulierter Stresssituation.
@@ -178,16 +181,21 @@ Phase 2 – KI & Profil (Monate 4–6)            [Hobby+]
 ├── Nutzerprofil (Fahrzeug, Personen, Gepäck)
 ├── Eine Route mit Profil-Logik + Landauswahl
 ├── Background-Sync + Timestamp UI
-└── Sync-Latenz messen → KPI ≤ 10 Min. validieren
+└── Sync-Latenz messen → KPI ≤ 15 Min. validieren
 
-Phase 3 – Social Routing (Monate 7–9)         [Open Source Launch]
-├── Telegram / X Feed anbinden (öffentliche Geo-getaggte Posts)
+Phase 3a – Social-Gefahren-Layer, nur Anzeige (Monate 7–9)   [Open Source Launch]
+├── Telegram-Feed anbinden (öffentliche Geo-getaggte Posts; X abhängig von API-Kosten)
 ├── Anti-Fake-Pipeline on-device (Gemma 2B): Geo · Zeit · Quellenstreuung · Sprache
-├── Routing-Gewichtungslogik implementieren (Score ≥ 70 → Einfluss)
-├── Gefahren-Layer Karte: verifizierte Social-Meldungen sichtbar machen
-├── UI-Hinweis: „Soziale Quellen einbezogen." / „Nur Behördendaten." (einzeilig, kein Modal)
-├── Verhaltenstest: mit vs. ohne Social Routing
+├── Gefahren-Layer Karte: verifizierte Social-Meldungen sichtbar machen (Score ≥ 70)
+├── UI-Hinweis: „Soziale Quellen angezeigt." / „Nur Behördendaten." (einzeilig, kein Modal)
+├── KEIN Routing-Einfluss sozialer Signale in dieser Phase
 └── Community-Onboarding + Contributor Guidelines
+
+Phase 3b – Social-Routing-Einfluss (nur nach bestandenem Gate)
+├── Adversarialer Red-Team-Test: gezielte Fake-Kampagnen gegen die Anti-Fake-Pipeline
+├── Gate: Pipeline weist koordinierte Falschmeldungen nachweislich zuverlässig ab
+├── Erst danach: Gewichtungslogik aktivieren (verifizierte Signale, Score ≥ 70)
+└── Verhaltenstest: mit vs. ohne Social Routing
 
 Phase 4 – Skalierung (ab Monat 10)            [ggf. Prototype Fund]
 ├── iOS + Android App Store Launch
@@ -236,8 +244,8 @@ SafeRoute ist und bleibt Open Source — nicht als Marketingstrategie, sondern a
 | Risiko | Wahrscheinlichkeit | Maßnahme |
 |---|---|---|
 | Falsche Routen im Krisenfall | Mittel | Disclaimer + konservative Gewichtungslogik + Latenz-KPI |
-| Social-Media-Signal erzeugt Fehlerroute | Mittel | Anti-Fake Score < 70 → kein Routing-Einfluss; unverifizierte Signale max. Gewicht 2 |
-| Fake-Meldung übersteht Anti-Fake-Prüfung | Niedrig | Konservative Score-Schwelle (≥ 70) + Quellenstreuung (≥ 3 Accounts) als Doppelschutz |
+| Social-Media-Signal erzeugt Fehlerroute | Mittel | Phase 3a: Social-Signale haben grundsätzlich KEINEN Routing-Einfluss (nur Anzeige-Layer) |
+| Fake-Meldung übersteht Anti-Fake-Prüfung | Mittel | Routing-Einfluss erst nach bestandenem Red-Team-Test (Phase 3b); Score ≥ 70 + Quellenstreuung nur als Anzeige-Schwelle |
 | Datenschutzverletzung | Niedrig | Alles lokal, Social-Daten nie gespeichert, DSFA vor Launch |
 | Scope Creep | Hoch | KI-Scope fixiert (3 Funktionen), Phase-by-Phase, kein Feature ohne Entscheidung |
 | Vertrauensverlust durch stille Routenänderung | Mittel | Einzeiliger UI-Hinweis „Route aktualisiert." – kein Modal |
@@ -261,5 +269,6 @@ SafeRoute ist und bleibt Open Source — nicht als Marketingstrategie, sondern a
 
 ---
 
-*Dokument erstellt: April 2026 | Version 0.2 | Überarbeitet nach Beratungsrunden 1–4*
+*Dokument erstellt: April 2026 | Version 0.3 (Juli 2026) | Überarbeitet nach Beratungsrunden 1–4*
+*Änderungen v0.3: Routing-Engine einheitlich Valhalla (statt GraphHopper); KI-Scope-Liste mit Design-Doc abgeglichen (dieses Dokument ist die Quelle der Wahrheit); Social-Signale in Phase 3a nur als Anzeige-Layer, Routing-Einfluss erst nach Red-Team-Gate (Phase 3b); unverifizierte Signale nie mit Routing-Einfluss; „100% offline / ohne Strom"-Formulierung korrigiert; X-API-Kosten realistisch eingestuft.*
 *Nächste Review: nach Phase 1 (Verhaltenstest abgeschlossen)*

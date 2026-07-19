@@ -1,4 +1,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- NINA-Warndaten, OSM-Tiles und Valhalla-Routing brauchen Netzwerk -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Standort nur zur lokalen Routenberechnung — kein Upload (siehe Trust-Statement) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
     <application
         android:label="saferoute"
         android:name="${applicationName}"

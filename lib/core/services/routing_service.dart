@@ -11,13 +11,20 @@ class RoutingService {
   final Dio dio;
   RoutingService({Dio? dio}) : dio = dio ?? Dio();
 
+  /// [excludePolygons]: Gefahrenzonen als Ringe aus [lon, lat]-Paaren —
+  /// Valhalla meidet die betroffenen Straßensegmente vollständig.
   Future<RouteResult?> route({
     required double fromLon,
     required double fromLat,
     required double toLon,
     required double toLat,
     String costing = 'auto',
+    List<List<List<double>>> excludePolygons = const [],
   }) async {
+    final rings = excludePolygons
+        .where((ring) => ring.length >= 3)
+        .map(_closedRing)
+        .toList();
     try {
       final response = await dio.post(
         '$_baseUrl/route',
@@ -27,6 +34,7 @@ class RoutingService {
             {'lon': toLon, 'lat': toLat},
           ],
           'costing': costing,
+          if (rings.isNotEmpty) 'exclude_polygons': rings,
           'directions_options': {'units': 'kilometers'},
         },
       );
@@ -50,7 +58,16 @@ class RoutingService {
     }
   }
 
-  // Googles encoded polyline → [[lon, lat], ...]
+  // Valhalla erwartet geschlossene Ringe (erster Punkt = letzter Punkt).
+  List<List<double>> _closedRing(List<List<double>> ring) {
+    final first = ring.first;
+    final last = ring.last;
+    if (first[0] == last[0] && first[1] == last[1]) return ring;
+    return [...ring, first];
+  }
+
+  // Encoded polyline → [[lon, lat], ...]
+  // Valhalla kodiert mit Präzision 6 (1e6), nicht 1e5 wie Google.
   List<List<double>> _decodePolyline(String encoded) {
     final result = <List<double>>[];
     int index = 0, lat = 0, lng = 0;
@@ -70,7 +87,7 @@ class RoutingService {
         shift += 5;
       } while (b >= 0x20);
       lng += (result2 & 1) != 0 ? ~(result2 >> 1) : result2 >> 1;
-      result.add([lng / 1e5, lat / 1e5]);
+      result.add([lng / 1e6, lat / 1e6]);
     }
     return result;
   }

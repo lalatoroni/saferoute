@@ -9,13 +9,14 @@ void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     if (task == _syncTaskName) {
       final nina = NinaService();
-      final db = DbHelper();
-      await db.init();
       final zones = await nina.fetchDangerZones();
-      for (final zone in zones) {
-        await db.upsertDangerZone(zone);
+      // null = API nicht erreichbar → Cache behalten statt leeren
+      if (zones != null) {
+        final db = DbHelper();
+        await db.init();
+        await db.replaceAllDangerZones(zones);
+        await db.close();
       }
-      await db.close();
     }
     return true;
   });
