@@ -18,6 +18,14 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
+  // OSM-Default nur für Entwicklung/Experiment — die Usage Policy von
+  // tile.openstreetmap.org erlaubt keine produktive App-Nutzung.
+  // Für Releases via --dart-define=TILE_URL=… einen eigenen Server setzen.
+  static const _tileUrl = String.fromEnvironment(
+    'TILE_URL',
+    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+  );
+
   static const _teal = Color(0xFF00CFA8);
   static const _orange = Color(0xFFFF6B35);
   static const _bg = Color(0xFF0C0F18);
@@ -32,6 +40,8 @@ class _MapScreenState extends State<MapScreen> {
   List<DangerZone> _dangerZones = [];
   DateTime? _lastSync;
   bool _loading = true;
+  String _statusText = 'Berechne Route …';
+  bool _statusIsWarning = false;
 
   @override
   void initState() {
@@ -40,71 +50,116 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Future<void> _init() async {
-    await _loadDangerZones();
-    await _locateAndRoute();
+    final zones = await _loadDangerZones();
+    await _locateAndRoute(zones);
   }
 
-  Future<void> _loadDangerZones() async {
+  /// Holt beim Öffnen frische Warndaten; nur wenn die API nicht
+  /// erreichbar ist, wird der lokale Cache angezeigt.
+  Future<List<DangerZone>> _loadDangerZones() async {
+    var zones = <DangerZone>[];
+    DateTime? lastSync;
     try {
       final db = DbHelper();
       await db.init();
-      final zones = await db.loadAllDangerZones();
+      final fresh = await NinaService().fetchDangerZones();
+      if (fresh != null) {
+        await db.replaceAllDangerZones(fresh);
+        zones = fresh;
+        lastSync = DateTime.now();
+      } else {
+        zones = await db.loadAllDangerZones();
+        lastSync = zones.isEmpty
+            ? null
+            : zones
+                .map((z) => z.fetchedAt)
+                .reduce((a, b) => a.isAfter(b) ? a : b);
+      }
       await db.close();
-
-    if (zones.isEmpty) {
-      final nina = NinaService();
-      final fresh = await nina.fetchDangerZones();
-      setState(() {
-        _dangerZones = fresh;
-        _lastSync = DateTime.now();
-      });
-    } else {
-      setState(() {
-        _dangerZones = zones;
-        _lastSync = zones.map((z) => z.fetchedAt).reduce(
-            (a, b) => a.isAfter(b) ? a : b);
-      });
-    }
-    } catch (_) {
-      setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _locateAndRoute() async {
-    try {
-    final permission = await Geolocator.requestPermission();
-    if (permission == LocationPermission.denied ||
-        permission == LocationPermission.deniedForever) {
-      setState(() => _loading = false);
-      return;
-    }
-
-    final pos = await Geolocator.getCurrentPosition();
-    final border = BorderService().nearestCrossing(
-      lon: pos.longitude,
-      lat: pos.latitude,
-    );
-    final routing = RoutingService();
-    final route = await routing.route(
-      fromLon: pos.longitude,
-      fromLat: pos.latitude,
-      toLon: border.lon,
-      toLat: border.lat,
-    );
-
+    } catch (_) {}
     setState(() {
-      _position = pos;
-      _destination = border;
-      _route = route;
-      _loading = false;
+      _dangerZones = zones;
+      _lastSync = lastSync;
     });
+    return zones;
+  }
+
+  Future<void> _locateAndRoute(List<DangerZone> zones) async {
+    try {
+      final permission = await Geolocator.requestPermission();
+      if (permission == LocationPermission.denied ||
+          permission == LocationPermission.deniedForever) {
+        setState(() {
+          _loading = false;
+          _statusText = 'Standortfreigabe erforderlich — keine Route möglich.';
+          _statusIsWarning = true;
+        });
+        return;
+      }
+
+      final pos = await Geolocator.getCurrentPosition();
+      final border = BorderService().nearestCrossing(
+        lon: pos.longitude,
+        lat: pos.latitude,
+      );
+      final polygons = zones.map((z) => z.polygon).toList();
+      final routing = RoutingService();
+
+      var route = await routing.route(
+        fromLon: pos.longitude,
+        fromLat: pos.latitude,
+        toLon: border.lon,
+        toLat: border.lat,
+        excludePolygons: polygons,
+      );
+      var avoidsZones = route != null;
+      if (route == null && polygons.isNotEmpty) {
+        // Fallback ohne Umfahrung — wird unten ehrlich gekennzeichnet.
+        route = await routing.route(
+          fromLon: pos.longitude,
+          fromLat: pos.latitude,
+          toLon: border.lon,
+          toLat: border.lat,
+        );
+        avoidsZones = false;
+      }
+
+      setState(() {
+        _position = pos;
+        _destination = border;
+        _route = route;
+        _loading = false;
+        if (route == null) {
+          _statusText = 'Routing-Dienst nicht erreichbar — keine Route.';
+          _statusIsWarning = true;
+        } else if (polygons.isEmpty) {
+          _statusText = 'Keine aktiven Gefahrenzonen. Nur Behördendaten.';
+          _statusIsWarning = false;
+        } else if (avoidsZones) {
+          _statusText = 'Route umfährt ${polygons.length} '
+              'Gefahrenzone${polygons.length == 1 ? '' : 'n'}.';
+          _statusIsWarning = false;
+        } else {
+          _statusText = 'Achtung: Gefahrenzonen konnten nicht '
+              'umfahren werden.';
+          _statusIsWarning = true;
+        }
+      });
     } catch (_) {
-      setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _statusText = 'Routenberechnung fehlgeschlagen.';
+        _statusIsWarning = true;
+      });
     }
   }
+
+  bool get _syncIsFresh =>
+      _lastSync != null &&
+      DateTime.now().difference(_lastSync!) < const Duration(minutes: 30);
 
   String _syncLabel() {
-    if (_lastSync == null) return '—';
+    if (_lastSync == null) return 'kein Sync';
     final diff = DateTime.now().difference(_lastSync!);
     if (diff.inMinutes < 1) return 'gerade eben';
     if (diff.inMinutes == 1) return 'vor 1 Min.';
@@ -166,8 +221,9 @@ class _MapScreenState extends State<MapScreen> {
               Container(
                 width: 10,
                 height: 10,
-                decoration: const BoxDecoration(
-                  color: _teal,
+                decoration: BoxDecoration(
+                  // Grün nur bei frischen Daten — sonst ehrlich warnen.
+                  color: _syncIsFresh ? _teal : _orange,
                   shape: BoxShape.circle,
                 ),
               ),
@@ -196,7 +252,7 @@ class _MapScreenState extends State<MapScreen> {
           options: MapOptions(initialCenter: center, initialZoom: 8),
           children: [
             TileLayer(
-              urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+              urlTemplate: _tileUrl,
               userAgentPackageName: 'dev.saferoute.app',
             ),
             if (_dangerZones.isNotEmpty)
@@ -237,6 +293,12 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ],
               ),
+            // ODbL-Pflicht: Kartendaten © OpenStreetMap-Mitwirkende
+            const SimpleAttributionWidget(
+              source: Text('© OpenStreetMap-Mitwirkende'),
+              backgroundColor: Color(0xCC0C0F18),
+              alignment: Alignment.bottomLeft,
+            ),
           ],
         ),
         const Positioned(
@@ -306,18 +368,10 @@ class _MapScreenState extends State<MapScreen> {
                   ],
                 ),
                 const Divider(color: Color(0xFF1A2234), height: 16),
-                const Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    Text('Route aktualisiert.',
-                        style: TextStyle(color: _textDim, fontSize: 13)),
-                    Text('via Autobahn',
-                        style: TextStyle(
-                            color: _textDim,
-                            fontSize: 13,
-                            fontFamily: 'monospace')),
-                  ],
-                ),
+                Text(_statusText,
+                    style: TextStyle(
+                        color: _statusIsWarning ? _orange : _textDim,
+                        fontSize: 13)),
                 const SizedBox(height: 20),
               ],
             ),
