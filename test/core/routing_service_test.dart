@@ -5,6 +5,7 @@ import 'package:saferoute/core/services/routing_service.dart';
 class _FakeDio extends Fake implements Dio {
   final Map<String, dynamic>? _responseData;
   final bool _shouldThrow;
+  Object? lastRequestData;
 
   _FakeDio({Map<String, dynamic>? responseData, bool shouldThrow = false})
       : _responseData = responseData,
@@ -20,6 +21,7 @@ class _FakeDio extends Fake implements Dio {
     ProgressCallback? onSendProgress,
     ProgressCallback? onReceiveProgress,
   }) async {
+    lastRequestData = data;
     if (_shouldThrow) {
       throw DioException(
         requestOptions: RequestOptions(path: path),
@@ -34,16 +36,18 @@ class _FakeDio extends Fake implements Dio {
   }
 }
 
-void main() {
-  test('gibt RouteResult zurück bei erfolgreichem Valhalla-Response', () async {
-    final fakeDio = _FakeDio(responseData: {
+Map<String, dynamic> _tripResponse() => {
       'trip': {
         'summary': {'length': 247.3, 'time': 12000},
         'legs': [
           {'shape': ''}
         ]
       }
-    });
+    };
+
+void main() {
+  test('gibt RouteResult zurück bei erfolgreichem Valhalla-Response', () async {
+    final fakeDio = _FakeDio(responseData: _tripResponse());
     final service = RoutingService(dio: fakeDio);
 
     final result = await service.route(
@@ -65,5 +69,52 @@ void main() {
       toLon: 12.85, toLat: 47.67,
     );
     expect(result, isNull);
+  });
+
+  test('übergibt Gefahrenzonen als geschlossene exclude_polygons', () async {
+    final fakeDio = _FakeDio(responseData: _tripResponse());
+    final service = RoutingService(dio: fakeDio);
+
+    await service.route(
+      fromLon: 11.58, fromLat: 48.13,
+      toLon: 12.85, toLat: 47.67,
+      excludePolygons: [
+        [
+          [8.0, 48.0],
+          [8.1, 48.0],
+          [8.1, 48.1],
+        ]
+      ],
+    );
+
+    final body = fakeDio.lastRequestData as Map;
+    expect(body['exclude_polygons'], [
+      [
+        [8.0, 48.0],
+        [8.1, 48.0],
+        [8.1, 48.1],
+        [8.0, 48.0], // Ring wurde geschlossen
+      ]
+    ]);
+  });
+
+  test('sendet kein exclude_polygons ohne Zonen und filtert degenerierte Ringe',
+      () async {
+    final fakeDio = _FakeDio(responseData: _tripResponse());
+    final service = RoutingService(dio: fakeDio);
+
+    await service.route(
+      fromLon: 11.58, fromLat: 48.13,
+      toLon: 12.85, toLat: 47.67,
+      excludePolygons: [
+        [
+          [8.0, 48.0],
+          [8.1, 48.0],
+        ] // nur 2 Punkte → kein gültiges Polygon
+      ],
+    );
+
+    final body = fakeDio.lastRequestData as Map;
+    expect(body.containsKey('exclude_polygons'), isFalse);
   });
 }

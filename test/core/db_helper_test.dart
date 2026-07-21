@@ -19,37 +19,44 @@ void main() {
 
     tearDown(() async => db.close());
 
-    test('speichert und lädt DangerZone', () async {
-      final zone = DangerZone(
-        id: 'test-1',
-        source: 'NINA',
-        polygon: [[8.0, 48.0], [8.1, 48.0], [8.1, 48.1]],
-        label: 'Testgebiet',
-        fetchedAt: DateTime(2026, 4, 8),
-      );
-      await db.upsertDangerZone(zone);
+    DangerZone zone(String id, String label) => DangerZone(
+          id: id,
+          source: 'NINA',
+          polygon: [
+            [8.0, 48.0],
+            [8.1, 48.0],
+            [8.1, 48.1],
+          ],
+          label: label,
+          fetchedAt: DateTime(2026, 7, 16),
+        );
+
+    test('speichert und lädt DangerZones', () async {
+      await db.replaceAllDangerZones([zone('test-1', 'Testgebiet')]);
       final loaded = await db.loadAllDangerZones();
       expect(loaded.length, 1);
       expect(loaded.first.id, 'test-1');
       expect(loaded.first.source, 'NINA');
+      expect(loaded.first.polygon.length, 3);
     });
 
-    test('überschreibt bestehende Zone mit gleicher ID', () async {
-      final zone = DangerZone(
-        id: 'test-1', source: 'NINA',
-        polygon: [[8.0, 48.0]], label: 'Alt',
-        fetchedAt: DateTime(2026, 4, 8),
-      );
-      final updated = DangerZone(
-        id: 'test-1', source: 'NINA',
-        polygon: [[8.0, 48.0]], label: 'Neu',
-        fetchedAt: DateTime(2026, 4, 9),
-      );
-      await db.upsertDangerZone(zone);
-      await db.upsertDangerZone(updated);
+    test('replaceAll entfernt aufgehobene Zonen', () async {
+      await db.replaceAllDangerZones([
+        zone('alt-1', 'Aufgehoben'),
+        zone('alt-2', 'Auch aufgehoben'),
+      ]);
+      await db.replaceAllDangerZones([zone('neu-1', 'Aktuell')]);
+
       final loaded = await db.loadAllDangerZones();
       expect(loaded.length, 1);
-      expect(loaded.first.label, 'Neu');
+      expect(loaded.first.id, 'neu-1');
+      expect(loaded.first.label, 'Aktuell');
+    });
+
+    test('leere Liste leert den Bestand (keine aktiven Warnungen)', () async {
+      await db.replaceAllDangerZones([zone('alt-1', 'Aufgehoben')]);
+      await db.replaceAllDangerZones(const []);
+      expect(await db.loadAllDangerZones(), isEmpty);
     });
   });
 }

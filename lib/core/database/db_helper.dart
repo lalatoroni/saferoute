@@ -24,18 +24,25 @@ class DbHelper {
     );
   }
 
-  Future<void> upsertDangerZone(DangerZone zone) async {
-    await _db!.insert(
-      'danger_zones',
-      {
-        'id': zone.id,
-        'source': zone.source,
-        'polygon': jsonEncode(zone.polygon),
-        'label': zone.label,
-        'fetched_at': zone.fetchedAt.toIso8601String(),
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+  /// Ersetzt den kompletten Bestand atomar — aufgehobene Warnungen
+  /// verschwinden damit aus dem Cache, statt ewig zu akkumulieren.
+  Future<void> replaceAllDangerZones(List<DangerZone> zones) async {
+    final batch = _db!.batch();
+    batch.delete('danger_zones');
+    for (final zone in zones) {
+      batch.insert(
+        'danger_zones',
+        {
+          'id': zone.id,
+          'source': zone.source,
+          'polygon': jsonEncode(zone.polygon),
+          'label': zone.label,
+          'fetched_at': zone.fetchedAt.toIso8601String(),
+        },
+        conflictAlgorithm: ConflictAlgorithm.replace,
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   Future<List<DangerZone>> loadAllDangerZones() async {
