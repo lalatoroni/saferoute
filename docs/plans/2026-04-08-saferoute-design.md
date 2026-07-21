@@ -1,5 +1,7 @@
 # SafeRoute – Design Document
-**Version 1.0 | 2026-04-08 | Status: Approved**
+**Version 1.1 | 2026-04-08, aktualisiert 2026-07-19 | Status: Approved**
+
+> v1.1: Gewichtungslogik, KI-Scope und Sync-KPI mit dem Projektkonzept (SafeRoute v0.3) abgeglichen — das Konzeptdokument ist die Quelle der Wahrheit. Social-Signale: nur Anzeige, kein Routing-Einfluss vor Red-Team-Gate.
 
 ---
 
@@ -118,7 +120,7 @@ Was SafeRoute nie wissen wird:
 
 **Ablauf:**
 ```
-Alle 5–10 Min. (Background Task)
+Alle 15 Min. (Background Task — WorkManager-Minimum) + Refresh bei App-Start
   → HTTP GET: NINA / KATWARN / GDACS / DWD
   → JSON/XML parsen
   → Gefahrenzonen → SQLite schreiben
@@ -128,7 +130,7 @@ Alle 5–10 Min. (Background Task)
 
 **Kein Push, kein WebSocket** — pure Pull-Strategie, minimaler Batterieverbrauch.
 
-**KPI:** Sync-Latenz ≤ 10 Minuten zwischen realem Ereignis und Layer-Update.
+**KPI:** Sync-Latenz ≤ 15 Minuten im Hintergrund (zzgl. Latenz der Behörden-Feeds); bei App-Start immer frische Daten.
 
 ### Gewichtungslogik (intern, nicht in UI)
 
@@ -137,15 +139,16 @@ Alle 5–10 Min. (Background Task)
 | NINA | 10 | Immer |
 | KATWARN | 9 | Immer |
 | GDACS / DWD | 8 | Immer |
-| Telegram (öffentl.) | 3 | Geo-Tag + min. 50 Weiterleitungen |
-| X (öffentl.) | 2 | Geo-Tag + min. 100 Interaktionen |
+| Social Media (verifiziert) | 5 | GESPERRT bis Red-Team-Gate (Phase 3b); danach Anti-Fake-Score ≥ 70 |
+| Social Media (nicht verifiziert) | 0 | Nie Routing-Einfluss (nur ggf. Anzeige-Layer) |
 
 ### KI-Scope (Gemma 4 2B, on-device)
 
-Genau drei Funktionen — nicht erweiterbar ohne explizite Entscheidung:
+Genau vier Funktionen (identisch mit Projektkonzept v0.3, §7) — nicht erweiterbar ohne explizite Entscheidung:
 1. Situationsfragen des Nutzers
-2. Plausibilitätsprüfung Social-Media-Signale
-3. Aggregation Gewichtungsscores → finale Routenwahl
+2. Anti-Fake-Analyse für den Social-Gefahren-Layer (Anzeige ab Score ≥ 70)
+3. Plausibilitätsprüfung Social-Signale für Routing-Einfluss — gesperrt bis Red-Team-Gate (Phase 3b)
+4. Aggregation der Behörden-Gewichtungsscores → finale Routenwahl
 
 ### Komponenten-Übersicht
 
