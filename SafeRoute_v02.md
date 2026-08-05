@@ -50,6 +50,14 @@ Social Media (verifiziert)    |    5    | GESPERRT bis Red-Team-Test bestanden (
 Social Media (nicht verifiz.) |    0    | Nie Routing-Einfluss (nur ggf. Anzeige-Layer)
 ```
 
+**Schweregrad-Filter (seit Anbindung aller amtlichen Feeds, Phase 1):** Nur
+Warnungen mit CAP-Schweregrad `Severe` oder `Extreme` sperren Straßen
+(`exclude_polygons`). `Minor` und `Moderate` erscheinen als Kartenlayer ohne
+Routing-Wirkung. Grund: An einem gewöhnlichen Sturmtag deckt der DWD-Feed
+allein halb Deutschland ab — ohne diesen Filter fände die Routing-Engine
+überhaupt keine Route mehr. Der Filter ist damit keine Abschwächung der
+konservativen Gewichtung, sondern ihre Voraussetzung.
+
 Anti-Fake-Prüfung (on-device, Gemma 2B): Geo-Konsistenz · Zeitfenster (≤ 2h) · Quellenstreuung (≥ 3 unabh. Accounts) · Clickbait-Erkennung → Score 0–100; Anzeige im Layer nur ab Score ≥ 70.
 
 **Bekannte Grenze (ehrlich benannt):** Ein 2B-Modell kann koordinierte Desinformation nicht zuverlässig erkennen. Wer mit wenigen Accounts und Geo-Tags Fluchtrouten umleiten kann, ist das zentrale Bedrohungsszenario dieser App — deshalb Anzeige vor Einfluss, und Einfluss nur nach bestandenem Red-Team-Test.
@@ -167,13 +175,17 @@ Alles andere ist kein KI-Problem.
 
 ```
 Phase 1 – Fundament (Monate 1–3)              [Hobby | Experiment]
-├── GitHub Repository aufsetzen (Public, MIT)
-├── README mit Vision + Roadmap
-├── Offline-Karte DACH integrieren (OSM)
-├── Basis-Routing mit Valhalla
-├── NINA-API + KATWARN anbinden
-└── → Phase 1 ist ein Experiment, kein Launch.
-    Ziel: 10 Testnutzer in simulierter Stresssituation.
+├── [x] GitHub Repository aufsetzen (Public, MIT)
+├── [x] README mit Vision + Roadmap
+├── [x] Offline-Karte integrieren (OSM)
+│       Korridor um die Route (Zoom 8–14) + Cache beim Betrachten.
+│       Vollständiges DACH-Paket (mehrere GB) bleibt Phase 2.
+├── [x] Basis-Routing mit Valhalla
+├── [x] NINA-API + KATWARN anbinden
+│       Über warnung.bund.de/api31 zusätzlich BIWAPP, DWD,
+│       Hochwasserportal und Polizeimeldungen.
+└── [ ] → Phase 1 ist ein Experiment, kein Launch.
+        Ziel: 10 Testnutzer in simulierter Stresssituation.
 
 Phase 2 – KI & Profil (Monate 4–6)            [Hobby+]
 ├── Gemma 4 (2B) on-device integrieren
