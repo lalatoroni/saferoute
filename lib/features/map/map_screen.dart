@@ -2,13 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
+import '../../core/data/tile_source.dart';
+import '../../core/database/tile_cache_store.dart';
 import '../../core/services/border_service.dart';
+import '../../core/services/offline_map_service.dart';
 import '../../core/services/routing_service.dart';
-import '../../core/services/nina_service.dart';
+import '../../core/services/warning_service.dart';
 import '../../core/database/db_helper.dart';
 import '../../core/models/danger_zone.dart';
 import '../../core/models/route_result.dart';
+import '../../core/models/warning_source.dart';
 import 'widgets/compass_widget.dart';
+import 'widgets/offline_map_sheet.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -18,14 +23,6 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
-  // OSM-Default nur für Entwicklung/Experiment — die Usage Policy von
-  // tile.openstreetmap.org erlaubt keine produktive App-Nutzung.
-  // Für Releases via --dart-define=TILE_URL=… einen eigenen Server setzen.
-  static const _tileUrl = String.fromEnvironment(
-    'TILE_URL',
-    defaultValue: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-  );
-
   static const _teal = Color(0xFF00CFA8);
   static const _orange = Color(0xFFFF6B35);
   static const _bg = Color(0xFF0C0F18);
@@ -34,11 +31,18 @@ class _MapScreenState extends State<MapScreen> {
   static const _textMid = Color(0xFF7A8CA0);
   static const _textDim = Color(0xFF3E4E60);
 
+  final _tileStore = TileCacheStore();
+  // Einmal erzeugt statt bei jedem build() — sonst bekäme jede Neuzeichnung
+  // einen neuen HTTP-Client und flutter_map einen neuen Provider.
+  CachedTileProvider? _tileProvider;
+  bool get _tileStoreReady => _tileProvider != null;
+
   Position? _position;
   RouteResult? _route;
   BorderCrossing? _destination;
   List<DangerZone> _dangerZones = [];
   DateTime? _lastSync;
+  List<WarningSource> _failedSources = const [];
   bool _loading = true;
   String _statusText = 'Berechne Route …';
   bool _statusIsWarning = false;
@@ -49,23 +53,43 @@ class _MapScreenState extends State<MapScreen> {
     _init();
   }
 
+  @override
+  void dispose() {
+    _tileStore.close();
+    super.dispose();
+  }
+
   Future<void> _init() async {
+    await _openTileStore();
     final zones = await _loadDangerZones();
     await _locateAndRoute(zones);
   }
 
-  /// Holt beim Öffnen frische Warndaten; nur wenn die API nicht
+  Future<void> _openTileStore() async {
+    try {
+      await _tileStore.init();
+      if (mounted) {
+        setState(() => _tileProvider = CachedTileProvider(store: _tileStore));
+      }
+    } catch (_) {
+      // Ohne Kachelspeicher läuft die Karte weiter — nur eben online.
+    }
+  }
+
+  /// Holt beim Öffnen frische Warndaten; nur wenn keine einzige Quelle
   /// erreichbar ist, wird der lokale Cache angezeigt.
   Future<List<DangerZone>> _loadDangerZones() async {
     var zones = <DangerZone>[];
     DateTime? lastSync;
+    var failed = <WarningSource>[];
     try {
       final db = DbHelper();
       await db.init();
-      final fresh = await NinaService().fetchDangerZones();
+      final fresh = await WarningService().fetchDangerZones();
       if (fresh != null) {
-        await db.replaceAllDangerZones(fresh);
-        zones = fresh;
+        await db.replaceAllDangerZones(fresh.zones);
+        zones = fresh.zones;
+        failed = fresh.failedSources;
         lastSync = DateTime.now();
       } else {
         zones = await db.loadAllDangerZones();
@@ -80,6 +104,7 @@ class _MapScreenState extends State<MapScreen> {
     setState(() {
       _dangerZones = zones;
       _lastSync = lastSync;
+      _failedSources = failed;
     });
     return zones;
   }
@@ -102,7 +127,12 @@ class _MapScreenState extends State<MapScreen> {
         lon: pos.longitude,
         lat: pos.latitude,
       );
-      final polygons = zones.map((z) => z.polygon).toList();
+      // Nur schwere Lagen sperren Straßen — sonst blockiert eine
+      // bundesweite Sturmwarnung jede Route (siehe WarningSeverity).
+      final polygons = zones
+          .where((z) => z.blocksRouting)
+          .map((z) => z.polygon)
+          .toList();
       final routing = RoutingService();
 
       var route = await routing.route(
@@ -133,7 +163,7 @@ class _MapScreenState extends State<MapScreen> {
           _statusText = 'Routing-Dienst nicht erreichbar — keine Route.';
           _statusIsWarning = true;
         } else if (polygons.isEmpty) {
-          _statusText = 'Keine aktiven Gefahrenzonen. Nur Behördendaten.';
+          _statusText = 'Keine sperrenden Gefahrenzonen. Nur Behördendaten.';
           _statusIsWarning = false;
         } else if (avoidsZones) {
           _statusText = 'Route umfährt ${polygons.length} '
@@ -156,6 +186,7 @@ class _MapScreenState extends State<MapScreen> {
 
   bool get _syncIsFresh =>
       _lastSync != null &&
+      _failedSources.isEmpty &&
       DateTime.now().difference(_lastSync!) < const Duration(minutes: 30);
 
   String _syncLabel() {
@@ -164,6 +195,28 @@ class _MapScreenState extends State<MapScreen> {
     if (diff.inMinutes < 1) return 'gerade eben';
     if (diff.inMinutes == 1) return 'vor 1 Min.';
     return 'vor ${diff.inMinutes} Min.';
+  }
+
+  /// Ein Teilausfall bleibt sichtbar — eine halbe Lage sieht sonst aus
+  /// wie eine vollständige.
+  String? _sourceWarning() {
+    if (_failedSources.isEmpty) return null;
+    final names = _failedSources.map((s) => s.label).join(', ');
+    return '$names nicht erreichbar — Lage unvollständig.';
+  }
+
+  Future<void> _openOfflineSheet() async {
+    final route = _route;
+    if (route == null || !_tileStoreReady) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _bg2,
+      isScrollControlled: true,
+      builder: (_) => OfflineMapSheet(
+        store: _tileStore,
+        waypoints: route.waypoints,
+      ),
+    );
   }
 
   @override
@@ -185,54 +238,66 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _buildHeader() {
+    final sourceWarning = _sourceWarning();
     return Container(
       color: _bg,
       child: SafeArea(
         bottom: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          child: Row(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              RichText(
-                text: const TextSpan(
-                  children: [
-                    TextSpan(
-                      text: 'SAFE',
-                      style: TextStyle(
-                        color: _textMain,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 2,
-                      ),
+              Row(
+                children: [
+                  RichText(
+                    text: const TextSpan(
+                      children: [
+                        TextSpan(
+                          text: 'SAFE',
+                          style: TextStyle(
+                            color: _textMain,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                        TextSpan(
+                          text: 'ROUTE',
+                          style: TextStyle(
+                            color: _teal,
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            letterSpacing: 2,
+                          ),
+                        ),
+                      ],
                     ),
-                    TextSpan(
-                      text: 'ROUTE',
-                      style: TextStyle(
-                        color: _teal,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 2,
-                      ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      // Grün nur bei frischen, vollständigen Daten.
+                      color: _syncIsFresh ? _teal : _orange,
+                      shape: BoxShape.circle,
                     ),
-                  ],
-                ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(_syncLabel(),
+                      style: const TextStyle(
+                          color: _textMid,
+                          fontSize: 14,
+                          fontFamily: 'monospace')),
+                ],
               ),
-              const Spacer(),
-              Container(
-                width: 10,
-                height: 10,
-                decoration: BoxDecoration(
-                  // Grün nur bei frischen Daten — sonst ehrlich warnen.
-                  color: _syncIsFresh ? _teal : _orange,
-                  shape: BoxShape.circle,
+              if (sourceWarning != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(sourceWarning,
+                      style: const TextStyle(color: _orange, fontSize: 12)),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Text(_syncLabel(),
-                  style: const TextStyle(
-                      color: _textMid,
-                      fontSize: 14,
-                      fontFamily: 'monospace')),
             ],
           ),
         ),
@@ -252,8 +317,10 @@ class _MapScreenState extends State<MapScreen> {
           options: MapOptions(initialCenter: center, initialZoom: 8),
           children: [
             TileLayer(
-              urlTemplate: _tileUrl,
+              urlTemplate: TileSource.url,
               userAgentPackageName: 'dev.saferoute.app',
+              // Solange der Speicher nicht offen ist, normal über das Netz.
+              tileProvider: _tileProvider,
             ),
             if (_dangerZones.isNotEmpty)
               PolygonLayer(
@@ -261,9 +328,11 @@ class _MapScreenState extends State<MapScreen> {
                   points: z.polygon
                       .map((p) => LatLng(p[1], p[0]))
                       .toList(),
-                  color: _orange.withValues(alpha: 0.15),
-                  borderColor: _orange.withValues(alpha: 0.6),
-                  borderStrokeWidth: 2,
+                  // Sperrende Zonen kräftiger als reine Anzeige-Warnungen.
+                  color: _orange.withValues(alpha: z.blocksRouting ? 0.2 : 0.08),
+                  borderColor:
+                      _orange.withValues(alpha: z.blocksRouting ? 0.7 : 0.3),
+                  borderStrokeWidth: z.blocksRouting ? 2 : 1,
                 )).toList(),
               ),
             if (routePoints.isNotEmpty)
@@ -368,11 +437,28 @@ class _MapScreenState extends State<MapScreen> {
                   ],
                 ),
                 const Divider(color: Color(0xFF1A2234), height: 16),
-                Text(_statusText,
-                    style: TextStyle(
-                        color: _statusIsWarning ? _orange : _textDim,
-                        fontSize: 13)),
-                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(_statusText,
+                          style: TextStyle(
+                              color: _statusIsWarning ? _orange : _textDim,
+                              fontSize: 13)),
+                    ),
+                    if (_route != null && _tileStoreReady)
+                      TextButton(
+                        onPressed: _openOfflineSheet,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _teal,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        child: const Text('Offline sichern',
+                            style: TextStyle(fontSize: 13)),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
               ],
             ),
           ),

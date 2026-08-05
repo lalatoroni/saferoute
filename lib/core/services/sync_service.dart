@@ -1,5 +1,5 @@
 import 'package:workmanager/workmanager.dart';
-import 'nina_service.dart';
+import 'warning_service.dart';
 import '../database/db_helper.dart';
 
 const _syncTaskName = 'saferoute.dangerSync';
@@ -8,13 +8,12 @@ const _syncTaskName = 'saferoute.dangerSync';
 void callbackDispatcher() {
   Workmanager().executeTask((task, inputData) async {
     if (task == _syncTaskName) {
-      final nina = NinaService();
-      final zones = await nina.fetchDangerZones();
-      // null = API nicht erreichbar → Cache behalten statt leeren
-      if (zones != null) {
+      final result = await WarningService().fetchDangerZones();
+      // null = keine Quelle erreichbar → Cache behalten statt leeren
+      if (result != null) {
         final db = DbHelper();
         await db.init();
-        await db.replaceAllDangerZones(zones);
+        await db.replaceAllDangerZones(result.zones);
         await db.close();
       }
     }
