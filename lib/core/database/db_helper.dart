@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:sqflite/sqflite.dart';
 import '../models/danger_zone.dart';
+import '../models/warning_source.dart';
 
 class DbHelper {
   final String dbPath;
@@ -11,16 +12,27 @@ class DbHelper {
   Future<void> init() async {
     _db = await openDatabase(
       dbPath,
-      version: 1,
+      version: 2,
       onCreate: (db, version) => db.execute('''
         CREATE TABLE danger_zones (
           id TEXT PRIMARY KEY,
           source TEXT NOT NULL,
           polygon TEXT NOT NULL,
           label TEXT NOT NULL,
+          severity TEXT NOT NULL DEFAULT 'unknown',
           fetched_at TEXT NOT NULL
         )
       '''),
+      onUpgrade: (db, oldVersion, newVersion) async {
+        if (oldVersion < 2) {
+          // v1 kannte nur NINA ohne Schweregrad. Bestehende Zeilen bleiben
+          // erhalten und laufen als 'unknown' — der nächste Sync ersetzt sie.
+          await db.execute(
+            "ALTER TABLE danger_zones ADD COLUMN severity TEXT "
+            "NOT NULL DEFAULT 'unknown'",
+          );
+        }
+      },
     );
   }
 
@@ -37,6 +49,7 @@ class DbHelper {
           'source': zone.source,
           'polygon': jsonEncode(zone.polygon),
           'label': zone.label,
+          'severity': zone.severity.name,
           'fetched_at': zone.fetchedAt.toIso8601String(),
         },
         conflictAlgorithm: ConflictAlgorithm.replace,
@@ -54,6 +67,7 @@ class DbHelper {
           .map((p) => (p as List).map((v) => (v as num).toDouble()).toList())
           .toList(),
       label: row['label'] as String,
+      severity: WarningSeverity.parse(row['severity'] as String?),
       fetchedAt: DateTime.parse(row['fetched_at'] as String),
     )).toList();
   }
