@@ -136,7 +136,7 @@ Aktueller Stand: 44 Tests (Unit + Widget), `flutter analyze` ohne Befund.
 | Nutzerprofil | — | Fahrzeug, Personen, Gepäck |
 | KI-Assistent | — | On-device Gemma 2B |
 
-Detaillierte Pläne: [`docs/plans/`](docs/plans/)
+Detaillierte Pläne: [`docs/plans/`](docs/plans/) · Offene Aufgaben: [`docs/plans/aufgabenliste.md`](docs/plans/aufgabenliste.md) · Regeln und Leitplanken: [`GUARDRAILS.md`](GUARDRAILS.md)
 
 ---
 

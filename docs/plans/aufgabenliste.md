@@ -1,0 +1,50 @@
+# SafeRoute – Aufgabenliste
+
+Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-Historie. Regeln: siehe [GUARDRAILS.md](../../GUARDRAILS.md) (IDs in Klammern).
+
+## P0 – Phase 1 abschließen und Sicherheit
+- [ ] Veraltete-Daten-Anzeige: gelb ab 30 min, rot ab 6 h (A2)
+- [ ] Dauerhafter Hinweis „Amtliche Anweisungen haben Vorrang" (A1)
+- [ ] Quellen-Schwelle für „eingeschränkt verlässlich" (A4)
+- [ ] Feed-Schema-Prüfung: Abweichung = Quelle ausgefallen (E6)
+- [ ] Zentraler HTTP-Client mit Host-Allowlist (D2)
+- [ ] Valhalla-Server mit HTTPS hosten, ohne Koordinaten-Logs, Datenschutzpunkt dokumentieren (D3)
+- [ ] Tile-Server wählen, `TILE_URL` setzen (Offline-Korridor)
+- [ ] Rechtlichen Disclaimer formulieren (F)
+- [ ] Verhaltenstest mit 10 Testnutzern planen und durchführen
+- [ ] `flutter test` und `flutter analyze` lokal ausführen, „44 Tests" prüfen
+- [ ] CI mit GitHub Actions und Branch-Schutz (E1)
+
+## P1 – Qualität und Lücken
+- [ ] Grenzübergänge ausbauen (AT/CH-Perspektive, mehr als 14 Punkte), Ziel änderbar (A9)
+- [ ] iOS-Hintergrund-Sync (BGTaskScheduler)
+- [ ] README korrigieren („nur NINA, OSM" → 6 Quellen)
+- [ ] Veraltete „Nächste Schritte" in SafeRoute_v02.md aufräumen
+- [ ] Sync-Latenz messen (Ziel ≤ 15 min)
+- [ ] D1-CI-Skript: Allowlist für Pakete, kein Analytics/Tracking
+- [ ] Lizenzprüfung für Abhängigkeiten in CI (E7)
+
+## P2 – Vor einem Launch
+- [ ] DSFA (D7)
+- [ ] Impressum, Datenschutzerklärung (F)
+- [ ] Nutzungsbedingungen der Datenquellen prüfen (F)
+- [ ] `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, CODEOWNERS (E2, E5)
+- [ ] Haltungsdokument (E8)
+- [ ] Store-Richtlinien prüfen
+
+## P3 – Phase 2
+- [ ] Gemma 4 E2B über `flutter_gemma` evaluieren (Speicher, Tempo, Akku, Download-Größe)
+- [ ] B1: Routenwahl deterministisch halten, KI-Scope Punkt 4 im Konzept ändern
+- [ ] Prompt-Testkatalog für B2–B4 (≥ 30 Fragen)
+- [ ] Modell-Download mit SHA-256-Prüfung (B7), App funktioniert ohne Modell (B6)
+- [ ] Nutzerprofil (Opt-in, verschlüsselt, D5)
+- [ ] On-Device-Routing per FFI
+- [ ] Voller DACH-Kartendownload
+- [ ] GDACS als Quelle
+
+## P4 – Später, mit Gate
+- [ ] C2: Red-Team-Kriterien festlegen (`docs/redteam.md`)
+- [ ] Phase 3a: Social-Layer nur als Anzeige (C1–C4)
+- [ ] Phase 3b: Routing-Einfluss erst nach bestandenem Gate
+- [ ] Phase 4: Store-Launch, Mehrsprachigkeit, Barrierefreiheit, Feedback-Schleife
+- [ ] Offene Entscheidungen: X-API-Kosten, Familien-Tracking, Schilder-Übersetzung, Crowdsourced-Sperrzonen
