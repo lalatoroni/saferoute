@@ -18,6 +18,11 @@ jobs:
       - name: Datenschutz-Check der Abhängigkeiten (GUARDRAILS D1)
         run: python3 tool/check_dependencies.py
 
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
       - uses: subosito/flutter-action@v2
         with:
           # Fest gepinnt: ab 3.47 ist package:flutter/material.dart deprecated
@@ -28,9 +33,22 @@ jobs:
 
       - run: flutter --version
       - run: flutter pub get
+      - name: pubspec.lock aktuell?
+        run: |
+          if ! git diff --exit-code --stat pubspec.lock; then
+            echo "::error::pubspec.lock passt nicht zu pubspec.yaml – aktualisierte Datei liegt als Artefakt 'pubspec-lock' bereit."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: pubspec-lock
+          path: pubspec.lock
       - name: Lizenzprüfung der Abhängigkeiten (GUARDRAILS E7)
         run: python3 tool/check_licenses.py
       - name: Analyse (GUARDRAILS E1)
         run: flutter analyze
       - name: Tests (GUARDRAILS E1)
         run: flutter test
+      - name: Android-Build (die App muss sich bauen lassen)
+        run: flutter build apk --debug
