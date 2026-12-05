@@ -1,15 +1,16 @@
 import 'package:dio/dio.dart';
 import '../models/route_result.dart';
+import '../network/network_policy.dart';
 
 class RoutingService {
   // Phase 1: gehostete Instanz. Phase 2: on-device via FFI.
-  static const _baseUrl = String.fromEnvironment(
+  static const baseUrl = String.fromEnvironment(
     'VALHALLA_BASE_URL',
     defaultValue: 'http://localhost:8002',
   );
 
   final Dio dio;
-  RoutingService({Dio? dio}) : dio = dio ?? Dio();
+  RoutingService({Dio? dio}) : dio = dio ?? createSafeDio();
 
   /// [excludePolygons]: Gefahrenzonen als Ringe aus [lon, lat]-Paaren —
   /// Valhalla meidet die betroffenen Straßensegmente vollständig.
@@ -27,7 +28,7 @@ class RoutingService {
         .toList();
     try {
       final response = await dio.post(
-        '$_baseUrl/route',
+        '$baseUrl/route',
         data: {
           'locations': [
             {'lon': fromLon, 'lat': fromLat},
