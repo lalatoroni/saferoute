@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Sicherheitslücke vertraulich melden
+    url: https://github.com/lalatoroni/saferoute/security/advisories/new
+    about: Für Sicherheitsprobleme und gefährliche Fehlfunktionen (siehe SECURITY.md)
