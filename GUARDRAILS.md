@@ -49,8 +49,8 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 |---|---|---|---|---|
 | D1 | **Kein Upload von Standortdaten, keine Telemetrie, keine Tracker-SDKs.** | `pubspec.lock` enthält keine Analytics-/Crash-/Ads-Pakete (Allowlist) | CI-Skript | ☐ |
 | D2 | **Netzwerkziele sind eine Allowlist**: `warnung.bund.de`, konfigurierter Valhalla-Host, konfigurierter Tile-Host (Modell-Download-Host folgt in Phase 2). Nur HTTPS, Klartext nur zu lokalen Dev-Servern; keine Weiterleitungen. | Alle Dio-Clients über `createSafeDio()` mit `AllowlistInterceptor` | `network_policy_test.dart` inkl. Architektur-Tests (kein `Dio(` am zentralen Client vorbei, jeder `TileLayer` mit eigenem `tileProvider`) | ☑ |
-| D3 | **Routing-Server ist ein Datenschutzpunkt.** Start/Ziel gehen an Valhalla. Dokumentieren: Betreiber, kein Logging von Koordinaten, Rundung/Verwischung der Startposition (Vorschlag: auf ~1 km) prüfen. | `docs/privacy-routing.md` existiert; Server-Konfig ohne Access-Logs | ☐ |
-| D4 | **Tile-Anfragen verraten Position.** Offline-Korridor vorab laden; im Dokument benennen. | Hinweis im Onboarding/Datenschutz | ☐ |
+| D3 | **Routing-Server ist ein Datenschutzpunkt.** Start/Ziel gehen an Valhalla. Dokumentieren: Betreiber, kein Logging von Koordinaten, Rundung/Verwischung der Startposition (Vorschlag: auf ~1 km) prüfen. | `docs/privacy.md` existiert; Onboarding nennt den Datenfluss; Server-Konfig ohne Access-Logs | `onboarding_screen_test.dart` | ◐ (Doku + Onboarding erledigt; Server-Betrieb und Rundungs-Entscheidung offen) |
+| D4 | **Tile-Anfragen verraten Position.** Offline-Korridor vorab laden; im Dokument benennen. | Hinweis im Onboarding und in `docs/privacy.md` | `onboarding_screen_test.dart` | ☑ |
 | D5 | **Nutzerprofil nur Opt-in, lokal verschlüsselt.** | Profil-Speicher nutzt verschlüsselten Speicher; Standard = leer | ☐ |
 | D6 | **Keine Logs mit Koordinaten.** Debug-Logs im Release deaktiviert. | Release-Build enthält keine `print`/`debugPrint` mit Position (Lint) | ☐ |
 | D7 | **DSFA vor jedem öffentlichen Release.** | Dokument im Repo, datiert | ☐ |

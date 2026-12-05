@@ -28,4 +28,28 @@ void main() {
     // Nach Navigation: Onboarding nicht mehr sichtbar
     expect(find.text('Ich bin dabei'), findsNothing);
   });
+
+  testWidgets('GUARDRAILS D3/D4: nennt offen, was das Gerät verlässt',
+      (tester) async {
+    await tester.pumpWidget(
+      const MaterialApp(home: OnboardingScreen()),
+    );
+    expect(find.textContaining('Routing-Server'), findsOneWidget);
+    expect(find.textContaining('Kachelserver'), findsOneWidget);
+    expect(find.textContaining('kein Upload'), findsNothing,
+        reason: 'Start und Ziel gehen an den Routing-Server');
+  });
+
+  testWidgets('passt auch auf ein kleines Display ohne Überlauf',
+      (tester) async {
+    tester.view.physicalSize = const Size(320, 480);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      const MaterialApp(home: OnboardingScreen()),
+    );
+    expect(tester.takeException(), isNull);
+    await tester.scrollUntilVisible(find.text('Ich bin dabei'), 100);
+    expect(find.text('Ich bin dabei'), findsOneWidget);
+  });
 }
