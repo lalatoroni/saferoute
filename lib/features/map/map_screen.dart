@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
@@ -11,9 +13,12 @@ import '../../core/services/warning_service.dart';
 import '../../core/database/db_helper.dart';
 import '../../core/models/danger_zone.dart';
 import '../../core/models/route_result.dart';
+import '../../core/models/situation_status.dart';
 import '../../core/models/warning_source.dart';
 import 'widgets/compass_widget.dart';
 import 'widgets/offline_map_sheet.dart';
+import 'widgets/official_notice.dart';
+import 'widgets/situation_status_view.dart';
 
 class MapScreen extends StatefulWidget {
   const MapScreen({super.key});
@@ -47,14 +52,22 @@ class _MapScreenState extends State<MapScreen> {
   String _statusText = 'Berechne Route …';
   bool _statusIsWarning = false;
 
+  /// Lässt die Altersanzeige der Warndaten weiterlaufen, auch wenn die App
+  /// lange offen bleibt (GUARDRAILS A2).
+  Timer? _clock;
+
   @override
   void initState() {
     super.initState();
+    _clock = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
     _init();
   }
 
   @override
   void dispose() {
+    _clock?.cancel();
     _tileStore.close();
     super.dispose();
   }
@@ -92,6 +105,9 @@ class _MapScreenState extends State<MapScreen> {
         failed = fresh.failedSources;
         lastSync = DateTime.now();
       } else {
+        // Keine einzige Quelle erreichbar: Das muss als Totalausfall
+        // sichtbar sein, nicht als vollständige Lage (GUARDRAILS A4).
+        failed = WarningSource.values.toList();
         zones = await db.loadAllDangerZones();
         lastSync = zones.isEmpty
             ? null
@@ -184,26 +200,12 @@ class _MapScreenState extends State<MapScreen> {
     }
   }
 
-  bool get _syncIsFresh =>
-      _lastSync != null &&
-      _failedSources.isEmpty &&
-      DateTime.now().difference(_lastSync!) < const Duration(minutes: 30);
-
-  String _syncLabel() {
-    if (_lastSync == null) return 'kein Sync';
-    final diff = DateTime.now().difference(_lastSync!);
-    if (diff.inMinutes < 1) return 'gerade eben';
-    if (diff.inMinutes == 1) return 'vor 1 Min.';
-    return 'vor ${diff.inMinutes} Min.';
-  }
-
-  /// Ein Teilausfall bleibt sichtbar — eine halbe Lage sieht sonst aus
-  /// wie eine vollständige.
-  String? _sourceWarning() {
-    if (_failedSources.isEmpty) return null;
-    final names = _failedSources.map((s) => s.label).join(', ');
-    return '$names nicht erreichbar — Lage unvollständig.';
-  }
+  /// Bewertung von Datenalter und Quellenlage (GUARDRAILS A2, A4).
+  SituationStatus get _situation => SituationStatus(
+        lastSync: _lastSync,
+        failedSources: _failedSources,
+        now: DateTime.now(),
+      );
 
   Future<void> _openOfflineSheet() async {
     final route = _route;
@@ -238,7 +240,7 @@ class _MapScreenState extends State<MapScreen> {
   }
 
   Widget _buildHeader() {
-    final sourceWarning = _sourceWarning();
+    final situation = _situation;
     return Container(
       color: _bg,
       child: SafeArea(
@@ -275,29 +277,11 @@ class _MapScreenState extends State<MapScreen> {
                     ),
                   ),
                   const Spacer(),
-                  Container(
-                    width: 10,
-                    height: 10,
-                    decoration: BoxDecoration(
-                      // Grün nur bei frischen, vollständigen Daten.
-                      color: _syncIsFresh ? _teal : _orange,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(_syncLabel(),
-                      style: const TextStyle(
-                          color: _textMid,
-                          fontSize: 14,
-                          fontFamily: 'monospace')),
+                  // Grün nur bei frischen, vollständigen Daten.
+                  SyncIndicator(status: situation),
                 ],
               ),
-              if (sourceWarning != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 4),
-                  child: Text(sourceWarning,
-                      style: const TextStyle(color: _orange, fontSize: 12)),
-                ),
+              SituationMessages(status: situation),
             ],
           ),
         ),
@@ -458,6 +442,8 @@ class _MapScreenState extends State<MapScreen> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 8),
+                const OfficialNotice(),
                 const SizedBox(height: 12),
               ],
             ),
