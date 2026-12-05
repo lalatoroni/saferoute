@@ -20,7 +20,7 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 | A6 | **Aufgehobene Warnungen verschwinden.** Voll-Austausch pro erfolgreichem Sync. | Nach Sync mit leerer Antwort ist DB leer | DB-Test | ☑ |
 | A7 | **Routenänderung nur still, aber nachvollziehbar.** „Route aktualisiert." als Einzeiler mit Zeitstempel, kein Modal. | Statuszeile zeigt Zeit der letzten Änderung | Widget-Test | ◐ |
 | A8 | **Kein Schweregrad-Bypass.** Nur `Severe`/`Extreme` sperren Straßen; niedrigere Stufen nur als Layer. | Zonen `Minor`/`Moderate` fehlen in `exclude_polygons` | Unit-Test | ◐ |
-| A9 | **Grenzübergang ist ein Vorschlag.** Nutzer kann das Ziel ändern; die App nennt, dass Grenzen geschlossen sein können, solange keine amtliche Quelle das bestätigt. | Ziel wählbar, Hinweistext vorhanden | Widget-Test | ☐ |
+| A9 | **Grenzübergang ist ein Vorschlag.** Nutzer kann das Ziel ändern; die App nennt, dass Grenzen geschlossen sein können, solange keine amtliche Quelle das bestätigt. Kein „sicher" in der Zielbeschreibung. | „Ziel ändern" im Routenpanel, Auswahl der 8 nächsten Übergänge mit Hinweistext | `destination_picker_test.dart`, `border_service_test.dart` | ☑ |
 
 ## B. KI-Regeln (Gemma 4 E2B, on-device)
 
