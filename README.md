@@ -111,17 +111,16 @@ flutter test
 flutter analyze
 ```
 
-Aktueller Stand: 71 Tests (Unit + Widget), `flutter analyze` ohne Befund.
+Aktueller Stand: 87 Tests (Unit + Widget), `flutter analyze` ohne Befund.
 
 ---
 
 ## Datenschutz
 
-- Kein Nutzerprofil
-- Kein Upload von Standortdaten
-- Keine Telemetrie
-- Nur öffentliche APIs (NINA, OSM)
-- Alle Daten lokal auf dem Gerät
+- Kein Konto, kein Nutzerprofil, keine Telemetrie, keine Werbe- oder Analyse-SDKs (CI-geprüft)
+- Warnlage, Standort und Karten-Cache werden nur auf dem Gerät gespeichert
+- Netzwerkzugriffe nur zu drei Servern (Allowlist): `warnung.bund.de` (ohne Standort), Routing-Server, Kachelserver
+- **Ehrlich:** Zur Routenberechnung gehen Startposition und Ziel an den Routing-Server, und der Kachelserver sieht den betrachteten Kartenausschnitt. Details und Betriebsregeln: [`docs/privacy.md`](docs/privacy.md)
 
 ---
 
