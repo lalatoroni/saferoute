@@ -45,25 +45,35 @@ class WarningService {
       : dio = dio ?? createSafeDio(),
         sources = sources ?? WarningSource.values;
 
-  /// Gibt `null` zurück, wenn **keine** Quelle erreichbar war — der Aufrufer
+  /// Gibt `null` zurück, wenn **keine** Quelle geantwortet hat — der Aufrufer
   /// behält dann den lokalen Cache, statt ihn zu leeren. Ein leeres
   /// [WarningFetchResult.zones] bedeutet dagegen: erreichbar, keine Warnungen.
+  ///
+  /// Quellen, die nur teilweise geladen werden konnten (z. B. ein Warnpolygon
+  /// mit unerwartetem Format), stehen in [WarningFetchResult.failedSources];
+  /// ihre lesbaren Zonen sind trotzdem enthalten (GUARDRAILS E6).
   Future<WarningFetchResult?> fetchDangerZones() async {
     final zones = <DangerZone>[];
     final reached = <WarningSource>[];
     final failed = <WarningSource>[];
+    var responded = 0;
 
     for (final source in sources) {
       final fromSource = await _fetchSource(source);
       if (fromSource == null) {
         failed.add(source);
-      } else {
+        continue;
+      }
+      responded++;
+      zones.addAll(fromSource.zones);
+      if (fromSource.complete) {
         reached.add(source);
-        zones.addAll(fromSource);
+      } else {
+        failed.add(source);
       }
     }
 
-    if (reached.isEmpty) return null;
+    if (responded == 0) return null;
     return WarningFetchResult(
       zones: zones,
       reachedSources: reached,
@@ -71,29 +81,49 @@ class WarningService {
     );
   }
 
-  /// `null` = Feed nicht erreichbar (im Unterschied zu „keine Warnungen").
-  Future<List<DangerZone>?> _fetchSource(WarningSource source) async {
-    final List warnings;
+  /// `null` = Feed nicht erreichbar oder Antwort passt nicht zum Schema
+  /// (GUARDRAILS E6) — im Unterschied zu „keine Warnungen".
+  /// `complete == false` = Liste gelesen, aber mindestens ein Warnpolygon
+  /// nicht.
+  Future<({List<DangerZone> zones, bool complete})?> _fetchSource(
+    WarningSource source,
+  ) async {
+    final Object? data;
     try {
       final response = await dio.get('$_baseUrl/${source.feed}/mapData.json');
-      warnings = response.data as List;
+      data = response.data;
     } catch (_) {
       return null;
     }
+    // Eine Wartungsseite (HTML) oder ein geändertes Format darf nie als
+    // „keine Warnungen" durchgehen.
+    if (data is! List) return null;
 
-    final perWarning = await _mapPooled(warnings, (item) async {
-      final id = (item as Map)['id'] as String?;
-      if (id == null) return const <DangerZone>[];
-      final titles = item['i18nTitle'] as Map? ?? {};
-      final label = (titles['de'] as String?) ??
-          (titles.values.isEmpty ? 'Warnung' : titles.values.first as String);
-      final severity = WarningSeverity.parse(item['severity'] as String?);
-      return _fetchPolygons(source, id, label, severity);
-    });
-    return perWarning.expand((zones) => zones).toList();
+    final warnings = <_WarningEntry>[];
+    for (final item in data) {
+      final entry = _WarningEntry.parse(item);
+      if (entry == null) return null;
+      warnings.add(entry);
+    }
+
+    final perWarning = await _mapPooled(
+      warnings,
+      (w) => _fetchPolygons(source, w.id, w.label, w.severity),
+    );
+    final zones = <DangerZone>[];
+    var complete = true;
+    for (final result in perWarning) {
+      if (result == null) {
+        complete = false;
+      } else {
+        zones.addAll(result);
+      }
+    }
+    return (zones: zones, complete: complete);
   }
 
-  Future<List<DangerZone>> _fetchPolygons(
+  /// `null` = Polygon nicht ladbar oder Format unerwartet.
+  Future<List<DangerZone>?> _fetchPolygons(
     WarningSource source,
     String warnId,
     String label,
@@ -101,7 +131,10 @@ class WarningService {
   ) async {
     try {
       final response = await dio.get('$_baseUrl/warnings/$warnId.geojson');
-      final features = (response.data as Map)['features'] as List? ?? [];
+      final data = response.data;
+      if (data is! Map) return null;
+      final features = data['features'];
+      if (features is! List) return null;
       final zones = <DangerZone>[];
       var area = 0;
       for (final feature in features) {
@@ -123,7 +156,7 @@ class WarningService {
       }
       return zones;
     } catch (_) {
-      return const [];
+      return null;
     }
   }
 
@@ -170,5 +203,33 @@ class WarningService {
     final workers = min(_maxParallelRequests, items.length);
     await Future.wait(List.generate(workers, (_) => worker()));
     return results.cast<T>();
+  }
+}
+
+/// Ein Eintrag aus `mapData.json`, nach Schema geprüft (GUARDRAILS E6).
+class _WarningEntry {
+  final String id;
+  final String label;
+  final WarningSeverity severity;
+
+  const _WarningEntry(this.id, this.label, this.severity);
+
+  /// `null`, wenn der Eintrag nicht zum erwarteten Schema passt.
+  static _WarningEntry? parse(Object? item) {
+    if (item is! Map) return null;
+    final id = item['id'];
+    if (id is! String || id.isEmpty) return null;
+
+    final titles = item['i18nTitle'];
+    final titleMap = titles is Map ? titles : const <Object?, Object?>{};
+    final german = titleMap['de'];
+    final label = german is String
+        ? german
+        : titleMap.values.whereType<String>().firstOrNull ?? 'Warnung';
+
+    final rawSeverity = item['severity'];
+    final severity =
+        WarningSeverity.parse(rawSeverity is String ? rawSeverity : null);
+    return _WarningEntry(id, label, severity);
   }
 }
