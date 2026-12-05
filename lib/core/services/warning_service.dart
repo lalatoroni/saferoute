@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 
 import '../models/danger_zone.dart';
 import '../models/warning_source.dart';
+import '../network/network_policy.dart';
 
 /// Ergebnis eines Sync-Laufs über mehrere amtliche Feeds.
 ///
@@ -30,7 +31,7 @@ class WarningFetchResult {
 /// hinter derselben api31, zusammen mit BIWAPP, DWD, Hochwasserportal und
 /// Polizeimeldungen. Sie werden deshalb alle über denselben Weg geladen.
 class WarningService {
-  static const _baseUrl = 'https://warnung.bund.de/api31';
+  static const _baseUrl = 'https://${NetworkPolicy.warningHost}/api31';
 
   /// Jede Warnung braucht einen eigenen GeoJSON-Request. An einem Sturmtag
   /// stehen mehrere hundert DWD-Warnungen an — ohne Deckel wären das
@@ -41,7 +42,7 @@ class WarningService {
   final List<WarningSource> sources;
 
   WarningService({Dio? dio, List<WarningSource>? sources})
-      : dio = dio ?? Dio(),
+      : dio = dio ?? createSafeDio(),
         sources = sources ?? WarningSource.values;
 
   /// Gibt `null` zurück, wenn **keine** Quelle erreichbar war — der Aufrufer

@@ -7,7 +7,8 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [x] Dauerhafter Hinweis „Amtliche Anweisungen haben Vorrang" (A1)
 - [x] Quellen-Schwelle für „eingeschränkt verlässlich" (A4)
 - [ ] Feed-Schema-Prüfung: Abweichung = Quelle ausgefallen (E6)
-- [ ] Zentraler HTTP-Client mit Host-Allowlist (D2)
+- [x] Zentraler HTTP-Client mit Host-Allowlist (D2)
+- [x] D2-Lücke schließen: Kacheln auch ohne geöffneten Kachelspeicher über `createSafeDio()` laden
 - [ ] Valhalla-Server mit HTTPS hosten, ohne Koordinaten-Logs, Datenschutzpunkt dokumentieren (D3)
 - [ ] Tile-Server wählen, `TILE_URL` setzen (Offline-Korridor)
 - [ ] Rechtlichen Disclaimer formulieren (F)
