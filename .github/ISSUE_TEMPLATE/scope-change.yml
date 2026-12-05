@@ -1,0 +1,33 @@
+name: Scope-Änderung
+description: Neues Feature, Änderung am KI-Scope oder an einer Regel in GUARDRAILS.md (E4)
+title: "[Scope] "
+labels: ["scope-change"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Scope-Änderungen brauchen mindestens **7 Tage** Diskussion, bevor ein PR gemerged wird, und einen Eintrag im CHANGELOG (GUARDRAILS E4).
+  - type: textarea
+    id: was
+    attributes:
+      label: Was soll sich ändern?
+    validations:
+      required: true
+  - type: textarea
+    id: warum
+    attributes:
+      label: Warum? Welches Problem im Krisenfall löst es?
+    validations:
+      required: true
+  - type: textarea
+    id: risiken
+    attributes:
+      label: Risiken
+      description: Falsche Routen, Fehlalarme, Datenschutz (welche Daten verlassen das Gerät?), Missbrauch, Scope Creep
+    validations:
+      required: true
+  - type: input
+    id: regeln
+    attributes:
+      label: Betroffene GUARDRAILS-IDs
+      placeholder: z. B. B1, C1, D2

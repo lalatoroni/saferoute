@@ -34,7 +34,9 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [ ] DSFA (D7)
 - [ ] Impressum, Datenschutzerklärung (F)
 - [ ] Nutzungsbedingungen der Datenquellen prüfen (F)
-- [ ] `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, CODEOWNERS (E2, E5)
+- [x] `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, Issue-Vorlagen, CHANGELOG (E4, E5)
+- [ ] Vertrauliche Kontakt-E-Mail für Verhaltenskodex und Sicherheit (E5)
+- [ ] CODEOWNERS und Review-Pflicht, sobald es eine zweite Person gibt (E2)
 - [ ] Haltungsdokument (E8)
 - [ ] Store-Richtlinien prüfen
 
