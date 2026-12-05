@@ -36,7 +36,7 @@ Dieser Verhaltenskodex gilt für alle Gemeinschaftsbereiche und gilt auch, wenn 
 
 ## Durchsetzung
 
-Fälle von missbräuchlichem, belästigendem oder anderweitig inakzeptablem Verhalten können unter einer GitHub-Meldung an die Maintainer (derzeit [@lalatoroni](https://github.com/lalatoroni); eine vertrauliche E-Mail-Adresse wird vor dem ersten öffentlichen Release ergänzt) der für die Durchsetzung zuständigen Gemeinschaftsleitung gemeldet werden. Alle Beschwerden werden zeitnah und fair geprüft und ermittelt.
+Fälle von missbräuchlichem, belästigendem oder anderweitig inakzeptablem Verhalten können vertraulich über das Meldeformular dieses Repositorys (Reiter **Security → Report a vulnerability**, Betreff „Verhaltenskodex“) oder, wenn keine Vertraulichkeit nötig ist, per Issue der für die Durchsetzung zuständigen Gemeinschaftsleitung gemeldet werden. Alle Beschwerden werden zeitnah und fair geprüft und ermittelt.
 
 Die gesamte Gemeinschaftsleitung ist verpflichtet, die Privatsphäre und die Sicherheit derjenigen, die einen Vorfall gemeldet haben, zu respektieren.
 

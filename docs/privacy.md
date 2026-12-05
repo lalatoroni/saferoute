@@ -21,7 +21,7 @@ Vor einem Release mit fremden Nutzern:
 1. **Betreiber benennen.** Wer den Routing-Server betreibt, steht in Datenschutzerklärung und App.
 2. **Keine Zugriffsprotokolle mit Koordinaten.** Reverse-Proxy (z. B. nginx/Caddy) ohne Access-Log oder nur mit gekürzter IP; Valhalla selbst nicht im Debug-Logging betreiben.
 3. **Nur HTTPS.** Erzwingt die App bereits (Klartext nur zu lokalen Entwicklungsservern).
-4. **Offene Entscheidung:** Startposition vor dem Senden auf ca. 100–500 m runden? Das schützt die genaue Wohnadresse, kann aber die erste Abbiegung verfälschen. Phase 2 (On-Device-Routing) löst das Problem grundsätzlich.
+4. **Entschieden (Dezember 2026): Die Startposition wird nicht gerundet.** Im Notfall zählt eine genaue und schnelle Evakuierung; eine verschobene Startposition kann die erste Abbiegung falsch machen. Der Schutz liegt deshalb beim Betrieb des Servers (Punkte 1–3), langfristig beim On-Device-Routing (Phase 2), das gar nichts mehr sendet.
 
 ## Kachelserver (GUARDRAILS D4)
 

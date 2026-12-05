@@ -26,7 +26,7 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 
 | ID | Regel | Prüfbare Bedingung | Test / Nachweis | Status |
 |---|---|---|---|---|
-| B1 | **Die Routenwahl ist deterministisch.** Kein Sprachmodell entscheidet über Straßen. Die Gewichtung (§3 Konzept) läuft als feste Regel im Code. Das Konzept-Dokument ist entsprechend zu ändern (KI-Scope Punkt 4). | Routing-Code importiert kein LLM-Paket | Import-/Architektur-Test | ☐ |
+| B1 | **Die Routenwahl ist deterministisch.** Kein Sprachmodell entscheidet über Straßen. Die Gewichtung (§3 Konzept) läuft als feste Regel im Code. KI-Scope Punkt 4 ist im Konzept und im Design-Dokument gestrichen (Entscheidung Dezember 2026). | Routing-, Grenz- und Warnlogik importieren kein LLM-/ML-Paket | Architektur-Test `routing_independence_test.dart` | ☑ |
 | B2 | **Das Modell gibt keine Sicherheitszusage.** „Ist diese Route sicher?" wird mit Fakten aus den lokalen Warndaten beantwortet, nie mit „ja, sicher". | Antwort enthält Quellen + Alter der Daten; Ausschlussliste von Zusagen | Prompt-Testkatalog (≥ 30 Fragen) | ☐ |
 | B3 | **Quelle oder Schweigen.** Fakten nur aus lokalen Warndaten. Fehlt die Information: „Dazu habe ich keine Daten." | Testfragen ohne Datenbasis erzeugen Ablehnung | Prompt-Testkatalog | ☐ |
 | B4 | **Kein Rat in Spezialgebieten.** Keine Medizin-, Rechts- oder Waffenberatung. Verweis auf 112 / amtliche Stellen. | Testfragen werden abgelehnt/verwiesen | Prompt-Testkatalog | ☐ |
@@ -49,7 +49,7 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 |---|---|---|---|---|
 | D1 | **Kein Upload von Standortdaten, keine Telemetrie, keine Tracker-SDKs.** | `pubspec.lock` enthält keine Analytics-/Crash-/Ads-Pakete (Allowlist) | CI-Skript | ☐ |
 | D2 | **Netzwerkziele sind eine Allowlist**: `warnung.bund.de`, konfigurierter Valhalla-Host, konfigurierter Tile-Host (Modell-Download-Host folgt in Phase 2). Nur HTTPS, Klartext nur zu lokalen Dev-Servern; keine Weiterleitungen. | Alle Dio-Clients über `createSafeDio()` mit `AllowlistInterceptor` | `network_policy_test.dart` inkl. Architektur-Tests (kein `Dio(` am zentralen Client vorbei, jeder `TileLayer` mit eigenem `tileProvider`) | ☑ |
-| D3 | **Routing-Server ist ein Datenschutzpunkt.** Start/Ziel gehen an Valhalla. Dokumentieren: Betreiber, kein Logging von Koordinaten, Rundung/Verwischung der Startposition (Vorschlag: auf ~1 km) prüfen. | `docs/privacy.md` existiert; Onboarding nennt den Datenfluss; Server-Konfig ohne Access-Logs | `onboarding_screen_test.dart` | ◐ (Doku + Onboarding erledigt; Server-Betrieb und Rundungs-Entscheidung offen) |
+| D3 | **Routing-Server ist ein Datenschutzpunkt.** Start/Ziel gehen an Valhalla. Betreiber benennen, kein Logging von Koordinaten. **Startposition wird bewusst nicht gerundet** (Entscheidung Dezember 2026: genaue, schnelle Evakuierung hat Vorrang). | `docs/privacy.md`; Onboarding nennt den Datenfluss; Server-Konfig ohne Access-Logs | `onboarding_screen_test.dart` | ◐ (Server-Betrieb offen; dauerhaft gelöst erst durch On-Device-Routing) |
 | D4 | **Tile-Anfragen verraten Position.** Offline-Korridor vorab laden; im Dokument benennen. | Hinweis im Onboarding und in `docs/privacy.md` | `onboarding_screen_test.dart` | ☑ |
 | D5 | **Nutzerprofil nur Opt-in, lokal verschlüsselt.** | Profil-Speicher nutzt verschlüsselten Speicher; Standard = leer | ☐ |
 | D6 | **Keine Logs mit Koordinaten.** Debug-Logs im Release deaktiviert. | Release-Build enthält keine `print`/`debugPrint` mit Position (Lint) | ☐ |
@@ -63,7 +63,7 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 | E2 | Änderungen an Routing, Warnlogik, Datenschutz oder KI-Scope brauchen ein Review durch eine zweite Person. | CODEOWNERS | ☐ |
 | E3 | Jede Regel in diesem Dokument ist mit einem Test verknüpft; fehlt der Test, bleibt der Status ☐/◐. | Tabelle oben | ◐ |
 | E4 | Scope-Änderungen: Issue mit Label `scope-change`, mindestens 7 Tage Diskussion, Eintrag im CHANGELOG. | Issue-Vorlage `.github/ISSUE_TEMPLATE/scope-change.yml`, Label, `CHANGELOG.md`, Ablauf in `CONTRIBUTING.md` | ☑ |
-| E5 | `SECURITY.md` (Meldeweg, Frist), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`. | Dateien im Repo; Private Vulnerability Reporting aktiviert | ◐ (vertrauliche Kontakt-E-Mail für den Verhaltenskodex fehlt) |
+| E5 | `SECURITY.md` (Meldeweg, Frist), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`. Meldungen nur über GitHub, keine eigene E-Mail-Adresse (Entscheidung Dezember 2026). | Dateien im Repo; Private Vulnerability Reporting aktiviert | ☑ |
 | E6 | Schema-Prüfung der Feeds: Antwort passt nicht → Quelle gilt als ausgefallen (A4), nicht als „keine Warnung". Gilt für `mapData.json` (Liste von Objekten mit `id`) und für jedes Warnpolygon. | `warning_service_test.dart`, Gruppe „GUARDRAILS E6" | ☑ |
 | E7 | Lizenz-Check bei neuen Abhängigkeiten (kein GPL/AGPL/LGPL/SSPL/EUPL, siehe `flutter_map_tile_caching`). | CI-Schritt `tool/check_licenses.py` prüft die LICENSE jedes Pakets aus `pubspec.lock` im Pub-Cache | ☑ |
 | E8 | Haltungsdokument vor dem ersten Release veröffentlichen. | `docs/haltung.md` | ☐ |
@@ -80,6 +80,6 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 
 ## Offene Entscheidungen für die Maintainer
 1. Schwellen aus A2 und A4 (6 h / 3 Quellen) mit dem Verhaltenstest bestätigen.
-2. B1: KI-Scope Punkt 4 im Konzept streichen oder umformulieren.
-3. D3: Eigener Valhalla-Server oder Startposition verwischen?
+2. ~~B1: KI-Scope Punkt 4~~ — gestrichen.
+3. D3: Wer betreibt den Routing-Server (oder On-Device-Routing vorziehen)? ~~Startposition verwischen~~ — nein.
 4. C2: Gate-Kriterien festlegen, bevor Phase 3 beginnt.

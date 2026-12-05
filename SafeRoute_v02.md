@@ -141,11 +141,11 @@ UI-Hinweis: Einzeiliger, nicht-modaler Text — *„Route aktualisiert."* + *„
 
 ### KI-Scope (fixiert – nicht erweiterbar ohne explizite Entscheidung)
 
-Gemma 2B beantwortet in SafeRoute genau vier Dinge (identische Liste im Design-Doc — dieses Dokument ist die Quelle der Wahrheit):
+Gemma 2B beantwortet in SafeRoute genau drei Dinge (Punkt 4 gestrichen) (identische Liste im Design-Doc — dieses Dokument ist die Quelle der Wahrheit):
 1. **Situationsfragen des Nutzers** – „Ist diese Route sicher?" / „Was soll ich mitnehmen?"
 2. **Anti-Fake-Analyse für den Social-Gefahren-Layer** – Vollständige Plausibilitätsprüfung (Geo, Zeit, Quellenstreuung, Sprache) → Vertrauens-Score 0–100; Anzeige nur ab ≥ 70
 3. **Plausibilitätsprüfung Social-Signale für Routing-Einfluss** – GESPERRT bis Red-Team-Test bestanden (Phase 3b)
-4. **Routenentscheidungslogik** – Aggregation der Behörden-Gewichtungsscores zur finalen Routenwahl
+4. ~~**Routenentscheidungslogik**~~ – **gestrichen (Dezember 2026, GUARDRAILS B1).** Die Routenwahl bleibt deterministischer Code (Schweregrad-Filter + Gewichtungstabelle, siehe oben). Ein 2B-Modell kann halluzinieren; über Straßen in einer Krise entscheidet es deshalb nicht.
 
 Alles andere ist kein KI-Problem.
 

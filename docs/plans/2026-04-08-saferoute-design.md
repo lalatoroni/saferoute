@@ -144,11 +144,11 @@ Alle 15 Min. (Background Task — WorkManager-Minimum) + Refresh bei App-Start
 
 ### KI-Scope (Gemma 4 2B, on-device)
 
-Genau vier Funktionen (identisch mit Projektkonzept v0.3, §7) — nicht erweiterbar ohne explizite Entscheidung:
+Genau drei Funktionen, Punkt 4 gestrichen (identisch mit Projektkonzept v0.3, §7) — nicht erweiterbar ohne explizite Entscheidung:
 1. Situationsfragen des Nutzers
 2. Anti-Fake-Analyse für den Social-Gefahren-Layer (Anzeige ab Score ≥ 70)
 3. Plausibilitätsprüfung Social-Signale für Routing-Einfluss — gesperrt bis Red-Team-Gate (Phase 3b)
-4. Aggregation der Behörden-Gewichtungsscores → finale Routenwahl
+4. ~~Aggregation der Behörden-Gewichtungsscores → finale Routenwahl~~ — gestrichen (GUARDRAILS B1): Routenwahl bleibt deterministischer Code, kein LLM.
 
 ### Komponenten-Übersicht
 
