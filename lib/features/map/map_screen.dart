@@ -41,8 +41,10 @@ class _MapScreenState extends State<MapScreen> {
   final _tileStore = TileCacheStore();
   // Einmal erzeugt statt bei jedem build() — sonst bekäme jede Neuzeichnung
   // einen neuen HTTP-Client und flutter_map einen neuen Provider.
-  CachedTileProvider? _tileProvider;
-  bool get _tileStoreReady => _tileProvider != null;
+  // Von Anfang an gesetzt: Ohne eigenen Provider nutzt flutter_map einen
+  // eigenen HTTP-Client an der Host-Allowlist vorbei (GUARDRAILS D2).
+  CachedTileProvider _tileProvider = CachedTileProvider();
+  bool _tileStoreReady = false;
 
   Position? _position;
   RouteResult? _route;
@@ -86,7 +88,10 @@ class _MapScreenState extends State<MapScreen> {
     try {
       await _tileStore.init();
       if (mounted) {
-        setState(() => _tileProvider = CachedTileProvider(store: _tileStore));
+        setState(() {
+          _tileProvider = CachedTileProvider(store: _tileStore);
+          _tileStoreReady = true;
+        });
       }
     } catch (_) {
       // Ohne Kachelspeicher läuft die Karte weiter — nur eben online.
@@ -352,7 +357,8 @@ class _MapScreenState extends State<MapScreen> {
             TileLayer(
               urlTemplate: TileSource.url,
               userAgentPackageName: 'dev.saferoute.app',
-              // Solange der Speicher nicht offen ist, normal über das Netz.
+              // Solange der Speicher nicht offen ist, nur über das Netz —
+              // aber immer über den geprüften Client (GUARDRAILS D2).
               tileProvider: _tileProvider,
             ),
             if (_dangerZones.isNotEmpty)
