@@ -12,10 +12,11 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [ ] Tile-Server wählen, `TILE_URL` setzen (Offline-Korridor)
 - [ ] Rechtlichen Disclaimer formulieren (F)
 - [ ] Verhaltenstest mit 10 Testnutzern planen und durchführen
-- [ ] `flutter test` und `flutter analyze` lokal ausführen, „44 Tests" prüfen
-- [ ] CI mit GitHub Actions und Branch-Schutz (E1)
+- [x] `flutter test` und `flutter analyze` ausführen, „44 Tests" prüfen (CI, PR #4: 44 Tests grün, analyze ohne Befund)
+- [ ] CI mit GitHub Actions (PR #4) mergen, danach Branch-Schutz auf `main` (E1)
 
 ## P1 – Qualität und Lücken
+- [ ] `package:flutter/material.dart` → `package:material_ui` migrieren (deprecated ab Flutter 3.47), danach CI-Pin 3.44.9 anheben
 - [ ] Grenzübergänge ausbauen (AT/CH-Perspektive, mehr als 14 Punkte), Ziel änderbar (A9)
 - [ ] iOS-Hintergrund-Sync (BGTaskScheduler)
 - [ ] README korrigieren („nur NINA, OSM" → 6 Quellen)
