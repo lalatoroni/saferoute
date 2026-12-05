@@ -46,7 +46,7 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [ ] Prompt-Testkatalog für B2–B4 (≥ 30 Fragen)
 - [ ] Modell-Download mit SHA-256-Prüfung (B7), App funktioniert ohne Modell (B6)
 - [ ] Nutzerprofil (Opt-in, verschlüsselt, D5)
-- [ ] On-Device-Routing per FFI
+- [ ] On-Device-Routing: Spike mit `valhalla-mobile` ([#13](https://github.com/lalatoroni/saferoute/issues/13))
 - [ ] Voller DACH-Kartendownload
 - [ ] GDACS als Quelle
 

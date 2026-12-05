@@ -1,28 +1,38 @@
 # SafeRoute
 
-**Krisen-Navigations-App (Phase 1 — Experiment).** SafeRoute zeigt automatisch die Route zur nächsten Grenze und umfährt dabei aktive amtliche Gefahrenzonen — ohne Tracking, ohne Datenweitergabe.
+[![CI](https://github.com/lalatoroni/saferoute/actions/workflows/ci.yml/badge.svg)](https://github.com/lalatoroni/saferoute/actions/workflows/ci.yml)
 
-> Dein Name, deine Route, irgendetwas über dich: SafeRoute weiß es nicht und will es nicht wissen.
+**Krisen-Navigations-App (Phase 1 — Experiment).** SafeRoute zeigt automatisch die Route zum nächsten Grenzübergang und umfährt dabei aktive schwere amtliche Gefahrenzonen — ohne Konto, ohne Tracking, ohne Werbung.
+
+> Dein Name, dein Konto, deine Gewohnheiten: SafeRoute kennt sie nicht und will sie nicht kennen. Was für die Routenberechnung das Gerät verlassen muss, steht offen in [`docs/privacy.md`](docs/privacy.md).
+
+**Die Route ist eine Hilfe, keine Garantie. Amtliche Anweisungen haben immer Vorrang.**
 
 ---
 
 ## Features (Stand Phase 1)
 
-- Automatische Erkennung des nächsten Grenzübergangs von Deutschland aus (Haversine, statische Liste)
+- **Grenzübergänge:** 38 mit OpenStreetMap geprüfte Übergänge von Deutschland in alle neun Nachbarländer; der nächste (Luftlinie) wird automatisch vorgeschlagen
+- **Ziel wählbar:** „Ziel ändern“ zeigt die acht nächsten Übergänge — mit dem Hinweis, dass Übergänge geschlossen oder überlastet sein können
 - Routing über Valhalla (Open Source) — **schwere Gefahrenzonen werden als `exclude_polygons` umfahren**; gelingt das nicht, warnt die App sichtbar
 - Gefahren-Overlay aus **sechs amtlichen Quellen** (`warnung.bund.de/api31`, BBK): MoWaS (das, was NINA anzeigt), KATWARN, BIWAPP, DWD, Länderübergreifendes Hochwasserportal, Polizeimeldungen
-- Fällt eine Quelle aus, steht das sichtbar in der Kopfzeile — eine halbe Lage sieht sonst aus wie eine vollständige
+- **Ehrliche Lageanzeige:**
+  - Alter der Warndaten als Ampel: grün unter 30 Min., gelb bis 6 Std. (mit Uhrzeit), rot darüber oder ohne Daten
+  - Ausgefallene Quellen stehen in der Kopfzeile; ab 3 von 6 gilt die Route als „eingeschränkt verlässlich“
+  - Feed-Antworten im falschen Format zählen als Ausfall, nie als „keine Warnungen“
+- Dauerhafter Hinweis: „Folge amtlichen Anweisungen. Diese Route ist eine Hilfe, keine Garantie.“
 - **Offline-Karte:** betrachtete Kacheln werden lokal gespeichert, der Korridor entlang der Route lässt sich vorab sichern
 - Warndaten lokal gecacht (SQLite): Refresh bei jedem App-Start, letzte bekannte Lage bleibt ohne Netz sichtbar
 - Background-Sync alle 15 Minuten (WorkManager, **nur Android** — iOS folgt)
-- Kein Account, keine Cloud, keine Werbung
+- Kein Konto, keine Cloud, keine Werbung; Netzwerkzugriffe nur zu drei erlaubten Servern
 
 **Was Phase 1 noch nicht kann (ehrlich):**
 
 - **Kein Offline-Paket für ganz DACH:** gesichert wird der Korridor um die berechnete Route (Zoom 8–14), nicht die gesamte Region — das wären mehrere GB
 - **Offline-Sichern nur mit eigenem Kachelserver:** gegen `tile.openstreetmap.org` ist es gesperrt, weil die OSM Tile Usage Policy Bulk-Downloads verbietet
-- **Kein On-Device-Routing:** braucht einen erreichbaren Valhalla-Server (Phase 2: FFI on-device)
-- Grenzübergänge nur aus deutscher Perspektive (38 statische, mit OpenStreetMap geprüfte Punkte in alle neun Nachbarländer)
+- **Kein On-Device-Routing:** braucht einen erreichbaren Valhalla-Server, der Startposition und Ziel sieht (Machbarkeit: [#13](https://github.com/lalatoroni/saferoute/issues/13))
+- **Grenzübergänge nur aus deutscher Perspektive;** Zielpunkte auf ca. 1,5 km genau, „nächster“ heißt Luftlinie, nicht Fahrzeit
+- **Kein Wissen über offene oder geschlossene Grenzen** — die App sagt das, statt „sicher“ zu versprechen
 
 ### Welche Warnungen sperren die Route?
 
@@ -40,7 +50,7 @@ nutzlos, wenn sie gebraucht wird.
 ## Setup
 
 **Voraussetzungen:**
-- Flutter SDK >= 3.11 (`flutter doctor`)
+- Flutter SDK **3.44.9** (wie in der CI; ab 3.47 ist `package:flutter/material.dart` veraltet, Migration steht aus)
 - Xcode (iOS) oder Android Studio (Android)
 - Valhalla-Routing-Endpunkt (lokal oder gehostet)
 
@@ -55,7 +65,7 @@ flutter pub get
 flutter run --dart-define=VALHALLA_BASE_URL=http://localhost:8002
 ```
 
-Ohne `VALHALLA_BASE_URL` wird automatisch `http://localhost:8002` verwendet — das funktioniert nur auf Desktop/Simulator. Auf echten Geräten muss eine über **HTTPS** erreichbare Instanz gesetzt werden (Android und iOS blockieren Klartext-HTTP standardmäßig).
+Ohne `VALHALLA_BASE_URL` wird automatisch `http://localhost:8002` verwendet — das funktioniert nur auf Desktop/Simulator. Auf echten Geräten muss eine über **HTTPS** erreichbare Instanz gesetzt werden: Die App lässt Klartext-HTTP nur zu lokalen Entwicklungsservern zu (`localhost`, `127.0.0.1`, `10.0.2.2`). Für einen Release: Server ohne Zugriffsprotokolle mit Koordinaten betreiben ([`docs/privacy.md`](docs/privacy.md)).
 
 **Karten-Tiles:** Standardmäßig wird `tile.openstreetmap.org` verwendet. Das ist nur für Entwicklung und Experimente in Ordnung — die [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) erlaubt keine produktive App-Nutzung. Für einen Release einen eigenen bzw. kommerziellen Tile-Server setzen:
 
@@ -77,24 +87,29 @@ Der Massen-Download ist gesperrt, solange `TILE_URL` nicht gesetzt ist — Bulk-
 lib/
 ├── main.dart
 ├── core/
-│   ├── data/          # DACH-Grenzübergänge, Kachel-Mathematik, Tile-Quelle
+│   ├── data/          # Grenzübergänge, Kachel-Mathematik, Tile-Quelle
 │   ├── database/      # SQLite: Warnungen + Kachelspeicher
-│   ├── models/        # DangerZone, RouteResult, WarningSource
-│   └── services/      # Warnungen, Valhalla, Border, Sync, Offline-Karte
+│   ├── models/        # DangerZone, RouteResult, WarningSource, SituationStatus
+│   ├── network/       # NetworkPolicy: Host-Allowlist, createSafeDio()
+│   └── services/      # Warnungen, Valhalla, Grenzen, Sync, Offline-Karte
 └── features/
-    ├── onboarding/    # Trust-Statement Screen
-    └── map/           # Karte, Compass, Offline-Sheet
+    ├── onboarding/    # Vertrauensvertrag: was die App weiß, was das Gerät verlässt
+    └── map/           # Karte, Lageanzeige, Zielauswahl, Kompass, Offline-Sheet
+tool/                  # CI-Prüfskripte: Abhängigkeiten (Tracking) und Lizenzen
 ```
+
+**Grundsätze im Code:** Entscheidungslogik (Datenalter, Quellenschwellen, Grenzwahl) liegt in reinen Dart-Klassen mit hereingereichter Uhr und ist vollständig getestet. Über Straßen entscheidet **kein Sprachmodell** — ein Architektur-Test verhindert, dass Routing- oder Warnlogik ein KI-Paket einbindet (GUARDRAILS B1).
 
 | Schicht | Technologie |
 |---|---|
 | Karte | `flutter_map` + eigener Kachel-Cache (`CachedTileProvider`, SQLite-Blobs) |
 | Routing | Valhalla HTTP API inkl. `exclude_polygons` für schwere Gefahrenzonen |
+| Netzwerk | Ein zentraler Client (`createSafeDio`) mit Host-Allowlist, nur HTTPS, keine Weiterleitungen |
 | Gefahren-Overlay | `warnung.bund.de/api31`: `{mowas,katwarn,biwapp,dwd,lhp,police}/mapData.json` + `warnings/{id}.geojson` |
 | Lokaler Cache | SQLite via `sqflite` (Voll-Austausch pro Sync — aufgehobene Warnungen verschwinden) |
 | Offline-Kacheln | Eigene Datenbankdatei `saferoute_tiles.db`, Korridor-Download entlang der Route |
 | Background-Sync | `workmanager` (15 Min., nur Android) + Refresh bei App-Start |
-| Grenzerkennung | Haversine, statische DACH-Grenzpunkte |
+| Grenzerkennung | Haversine über eine statische, geprüfte Liste von Grenzübergängen; Zielauswahl der 8 nächsten |
 
 **Warum kein `flutter_map_tile_caching`?** Das Paket kann mehr als der hier
 enthaltene Cache, steht aber unter GPL-v3 und würde SafeRoute als Ganzes unter
@@ -109,9 +124,11 @@ kleinere Implementierung.
 ```bash
 flutter test
 flutter analyze
+python3 tool/check_dependencies.py   # keine Tracking-/Analytics-/Werbe-SDKs
+python3 tool/check_licenses.py       # keine GPL/AGPL/LGPL (nach flutter pub get)
 ```
 
-Aktueller Stand: 90 Tests (Unit + Widget), `flutter analyze` ohne Befund.
+Aktueller Stand: 90 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
 
 ---
 
@@ -128,14 +145,23 @@ Aktueller Stand: 90 Tests (Unit + Widget), `flutter analyze` ohne Befund.
 
 | Feature | Phase 1 | Phase 2 |
 |---|---|---|
-| Routing | Valhalla HTTP API | On-device via Flutter FFI |
+| Routing | Valhalla HTTP API | On-device (`valhalla-mobile`, Spike [#13](https://github.com/lalatoroni/saferoute/issues/13)) |
 | Offline-Tiles | ✅ Korridor um die Route (Zoom 8–14) | Vollständiger DACH-Download |
 | Amtliche Quellen | ✅ MoWaS, KATWARN, BIWAPP, DWD, Hochwasser, Polizei | GDACS (international) |
 | Background-Sync iOS | — | BGTaskScheduler |
 | Nutzerprofil | — | Fahrzeug, Personen, Gepäck |
-| KI-Assistent | — | On-device Gemma 2B |
+| KI-Assistent | — | On-device Gemma 4 E2B, fester Scope (3 Funktionen), **ohne Einfluss auf die Routenwahl** |
 
-Detaillierte Pläne: [`docs/plans/`](docs/plans/) · Offene Aufgaben: [`docs/plans/aufgabenliste.md`](docs/plans/aufgabenliste.md) · Regeln und Leitplanken: [`GUARDRAILS.md`](GUARDRAILS.md)
+Detaillierte Pläne: [`docs/plans/`](docs/plans/) · Offene Aufgaben: [`docs/plans/aufgabenliste.md`](docs/plans/aufgabenliste.md) · Regeln und Leitplanken: [`GUARDRAILS.md`](GUARDRAILS.md) · Änderungen: [`CHANGELOG.md`](CHANGELOG.md)
+
+---
+
+## Mitmachen
+
+- Ablauf, Regeln und lokale Prüfungen: [`CONTRIBUTING.md`](CONTRIBUTING.md)
+- Sicherheitslücken und gefährliche Fehlfunktionen **vertraulich** melden: [`SECURITY.md`](SECURITY.md)
+- Neue Features und Änderungen am KI-Scope: Issue-Vorlage „Scope-Änderung“ (mindestens 7 Tage Diskussion)
+- Verhaltenskodex: [`CODE_OF_CONDUCT.md`](CODE_OF_CONDUCT.md)
 
 ---
 
