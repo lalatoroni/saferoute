@@ -111,7 +111,7 @@ flutter test
 flutter analyze
 ```
 
-Aktueller Stand: 87 Tests (Unit + Widget), `flutter analyze` ohne Befund.
+Aktueller Stand: 90 Tests (Unit + Widget), `flutter analyze` ohne Befund.
 
 ---
 

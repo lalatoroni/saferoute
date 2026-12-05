@@ -11,7 +11,7 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [x] D2-Lücke schließen: Kacheln auch ohne geöffneten Kachelspeicher über `createSafeDio()` laden
 - [x] Datenschutzpunkt Routing-/Kachelserver dokumentieren, Onboarding korrigieren (D3, D4)
 - [ ] Valhalla-Server mit HTTPS hosten, ohne Koordinaten-Logs (D3)
-- [ ] Entscheidung: Startposition vor dem Senden runden? (D3)
+- [x] Entscheidung: Startposition wird nicht gerundet (D3)
 - [ ] Tile-Server wählen, `TILE_URL` setzen (Offline-Korridor)
 - [ ] Rechtlichen Disclaimer formulieren (F)
 - [ ] Verhaltenstest mit 10 Testnutzern planen und durchführen
@@ -35,14 +35,14 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [ ] Impressum, Datenschutzerklärung (F)
 - [ ] Nutzungsbedingungen der Datenquellen prüfen (F)
 - [x] `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, Issue-Vorlagen, CHANGELOG (E4, E5)
-- [ ] Vertrauliche Kontakt-E-Mail für Verhaltenskodex und Sicherheit (E5)
+- [x] Meldewege nur über GitHub, keine eigene E-Mail (E5)
 - [ ] CODEOWNERS und Review-Pflicht, sobald es eine zweite Person gibt (E2)
 - [ ] Haltungsdokument (E8)
 - [ ] Store-Richtlinien prüfen
 
 ## P3 – Phase 2
 - [ ] Gemma 4 E2B über `flutter_gemma` evaluieren (Speicher, Tempo, Akku, Download-Größe)
-- [ ] B1: Routenwahl deterministisch halten, KI-Scope Punkt 4 im Konzept ändern
+- [x] B1: Routenwahl deterministisch, KI-Scope Punkt 4 gestrichen, Architektur-Test
 - [ ] Prompt-Testkatalog für B2–B4 (≥ 30 Fragen)
 - [ ] Modell-Download mit SHA-256-Prüfung (B7), App funktioniert ohne Modell (B6)
 - [ ] Nutzerprofil (Opt-in, verschlüsselt, D5)
