@@ -1,0 +1,23 @@
+# Changelog
+
+Alle nennenswerten Änderungen an SafeRoute. Scope-Änderungen (GUARDRAILS E4) verweisen auf ihr Issue.
+
+## [Unreleased]
+
+### Sicherheit und Fehlerbehebungen
+- Grenzübergänge korrigiert: 11 von 14 Punkten lagen nicht an einer deutschen Grenze. Jetzt 38 geprüfte Übergänge in alle 9 Nachbarländer (#9)
+- Totalausfall aller Warnquellen wurde ohne Hinweis angezeigt (#5)
+- Ein fehlerhafter Feed-Eintrag brach den Sync ab; nicht ladbare Warnpolygone verschwanden still (#7)
+- Onboarding und README versprachen „kein Upload" der Route, obwohl Start und Ziel an den Routing-Server gehen (#10)
+
+### Neu
+- Lageanzeige: Alter der Warndaten (grün/gelb/rot), Schwelle für ausgefallene Quellen, dauerhafter Hinweis auf amtliche Anweisungen (A1, A2, A4 – #5)
+- Host-Allowlist für alle Netzwerkzugriffe, keine Weiterleitungen (D2 – #6)
+- Schema-Prüfung der Warn-Feeds (E6 – #7)
+- Ziel wählbar mit Hinweis auf mögliche Schließungen (A9 – #9)
+- `docs/privacy.md`: alle Datenflüsse (D3, D4 – #10)
+
+### Projekt
+- `GUARDRAILS.md` und priorisierte Aufgabenliste (#3)
+- CI: analyze, Tests, Datenschutz-Check (D1), Lizenzprüfung (E7) (#4, #8)
+- `SECURITY.md`, `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`, Issue-Vorlagen (E4, E5)
