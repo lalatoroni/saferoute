@@ -12,10 +12,10 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 
 | ID | Regel | Prüfbare Bedingung | Test / Nachweis | Status |
 |---|---|---|---|---|
-| A1 | **Amtliche Anweisungen haben Vorrang.** Die App zeigt dauerhaft: „Folge amtlichen Anweisungen. Diese Route ist eine Hilfe, keine Garantie." | Hinweis ist auf dem Kartenscreen sichtbar, nicht wegklickbar | Widget-Test | ☐ |
-| A2 | **Veraltete Daten werden benannt.** | Alter der Warndaten < 30 min: grün · 30 min–6 h (Vorschlag): gelb mit Uhrzeit · > 6 h (Vorschlag): rot, Hinweis „Lage evtl. nicht aktuell" | Unit-Test mit gefakter Uhr | ◐ (Punkt grün < 30 min vorhanden) |
+| A1 | **Amtliche Anweisungen haben Vorrang.** Die App zeigt dauerhaft: „Folge amtlichen Anweisungen. Diese Route ist eine Hilfe, keine Garantie." | Hinweis ist auf dem Kartenscreen sichtbar, nicht wegklickbar | Widget-Test `situation_widgets_test.dart` | ☑ |
+| A2 | **Veraltete Daten werden benannt.** | Alter der Warndaten < 30 min: grün · 30 min–6 h (Vorschlag): gelb mit Uhrzeit · > 6 h (Vorschlag): rot, Hinweis „Lage evtl. nicht aktuell" | Unit-Test mit fester Uhr `situation_status_test.dart` + Widget-Test | ☑ |
 | A3 | **Nie still ohne Sperren routen.** Scheitert `exclude_polygons`, wird ohne Sperren gerechnet und das sichtbar gemeldet. | Fallback-Route trägt Warnbanner | Routing-Test | ☑ (README) / Test prüfen |
-| A4 | **Unvollständige Lage ist sichtbar.** Fällt eine Quelle aus, steht sie in der Kopfzeile. Fallen ≥ 3 von 6 aus (Vorschlag), gilt die Route als „eingeschränkt verlässlich". | Zähler Quellen ok/gesamt, Schwelle löst Banner aus | Warning-Service-Test | ◐ |
+| A4 | **Unvollständige Lage ist sichtbar.** Fällt eine Quelle aus, steht sie in der Kopfzeile. Fallen ≥ 3 von 6 aus (Vorschlag), gilt die Route als „eingeschränkt verlässlich". | Zähler Quellen ok/gesamt, Schwelle löst Banner aus; Totalausfall (Cache-Anzeige) zählt als 6/6 | `situation_status_test.dart` + Widget-Test | ☑ |
 | A5 | **Cache bleibt bei Fehlern erhalten.** Netzfehler dürfen den lokalen Warnstand nie löschen (`null` ≠ leere Liste). | Sync mit Fehler lässt DB unverändert | DB-Test | ☑ (PR #1) / Test prüfen |
 | A6 | **Aufgehobene Warnungen verschwinden.** Voll-Austausch pro erfolgreichem Sync. | Nach Sync mit leerer Antwort ist DB leer | DB-Test | ☑ |
 | A7 | **Routenänderung nur still, aber nachvollziehbar.** „Route aktualisiert." als Einzeiler mit Zeitstempel, kein Modal. | Statuszeile zeigt Zeit der letzten Änderung | Widget-Test | ◐ |
