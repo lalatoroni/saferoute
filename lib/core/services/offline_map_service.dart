@@ -162,12 +162,17 @@ class OfflineMapService {
 /// Ohne Netz bleibt die Karte damit dort sichtbar, wo sie schon einmal geladen
 /// wurde — das war in Phase 1 die größte Lücke zwischen Versprechen
 /// („offline-fähig") und Umsetzung.
+///
+/// Ohne [store] (Speicher noch nicht offen oder defekt) lädt er nur über das
+/// Netz — aber trotzdem über den geprüften Client. Sonst fiele `flutter_map`
+/// auf seinen eigenen HTTP-Client zurück, an der Allowlist vorbei
+/// (GUARDRAILS D2).
 class CachedTileProvider extends TileProvider {
-  final TileCacheStore store;
+  final TileCacheStore? store;
   final Dio dio;
 
   CachedTileProvider({
-    required this.store,
+    this.store,
     Dio? dio,
     super.headers,
   }) : dio = dio ?? createSafeDio();
@@ -186,7 +191,7 @@ class CachedTileProvider extends TileProvider {
 class _CachedTileImage extends ImageProvider<_CachedTileImage> {
   final TileId tile;
   final String url;
-  final TileCacheStore store;
+  final TileCacheStore? store;
   final Dio dio;
   final Map<String, String> headers;
 
@@ -214,7 +219,15 @@ class _CachedTileImage extends ImageProvider<_CachedTileImage> {
       );
 
   Future<ui.Codec> _load(ImageDecoderCallback decode) async {
-    final cached = await store.get(tile);
+    final store = this.store;
+    Uint8List? cached;
+    if (store != null) {
+      try {
+        cached = await store.get(tile);
+      } catch (_) {
+        // Defekter Speicher darf die Karte nicht blockieren — dann online.
+      }
+    }
     if (cached != null) {
       return decode(await ui.ImmutableBuffer.fromUint8List(cached));
     }
@@ -234,7 +247,9 @@ class _CachedTileImage extends ImageProvider<_CachedTileImage> {
     final bytes = Uint8List.fromList(data);
     // Beim Betrachten gesehene Kacheln landen im Speicher — wer eine Region
     // einmal angeschaut hat, sieht sie später auch ohne Netz.
-    unawaited(store.put(tile, bytes).catchError((_) {}));
+    if (store != null) {
+      unawaited(store.put(tile, bytes).catchError((_) {}));
+    }
     return decode(await ui.ImmutableBuffer.fromUint8List(bytes));
   }
 
