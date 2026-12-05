@@ -10,6 +10,7 @@ import 'package:flutter_map/flutter_map.dart';
 import '../data/tile_math.dart';
 import '../data/tile_source.dart';
 import '../database/tile_cache_store.dart';
+import '../network/network_policy.dart';
 
 /// Fortschritt eines Offline-Downloads.
 class TileDownloadProgress {
@@ -56,7 +57,7 @@ class OfflineMapService {
     required this.store,
     Dio? dio,
     this.urlTemplate = TileSource.url,
-  }) : dio = dio ?? Dio();
+  }) : dio = dio ?? createSafeDio();
 
   /// Kacheln, die für [waypoints] (`[lon, lat]`) gesichert würden.
   Set<TileId> planCorridor(List<List<double>> waypoints) => corridorTiles(
@@ -169,7 +170,7 @@ class CachedTileProvider extends TileProvider {
     required this.store,
     Dio? dio,
     super.headers,
-  }) : dio = dio ?? Dio();
+  }) : dio = dio ?? createSafeDio();
 
   @override
   ImageProvider getImage(TileCoordinates coordinates, TileLayer options) =>
