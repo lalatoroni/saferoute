@@ -48,7 +48,7 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 | ID | Regel | Prüfbare Bedingung | Test / Nachweis | Status |
 |---|---|---|---|---|
 | D1 | **Kein Upload von Standortdaten, keine Telemetrie, keine Tracker-SDKs.** | `pubspec.lock` enthält keine Analytics-/Crash-/Ads-Pakete (Allowlist) | CI-Skript | ☐ |
-| D2 | **Netzwerkziele sind eine Allowlist**: `warnung.bund.de`, konfigurierter Valhalla-Host, konfigurierter Tile-Host (Modell-Download-Host folgt in Phase 2). Nur HTTPS, Klartext nur zu lokalen Dev-Servern; keine Weiterleitungen. | Alle Dio-Clients über `createSafeDio()` mit `AllowlistInterceptor` | `network_policy_test.dart` inkl. Architektur-Test | ◐ (Lücke: flutter_maps Standard-Kachelprovider, solange der Kachelspeicher nicht offen ist) |
+| D2 | **Netzwerkziele sind eine Allowlist**: `warnung.bund.de`, konfigurierter Valhalla-Host, konfigurierter Tile-Host (Modell-Download-Host folgt in Phase 2). Nur HTTPS, Klartext nur zu lokalen Dev-Servern; keine Weiterleitungen. | Alle Dio-Clients über `createSafeDio()` mit `AllowlistInterceptor` | `network_policy_test.dart` inkl. Architektur-Tests (kein `Dio(` am zentralen Client vorbei, jeder `TileLayer` mit eigenem `tileProvider`) | ☑ |
 | D3 | **Routing-Server ist ein Datenschutzpunkt.** Start/Ziel gehen an Valhalla. Dokumentieren: Betreiber, kein Logging von Koordinaten, Rundung/Verwischung der Startposition (Vorschlag: auf ~1 km) prüfen. | `docs/privacy-routing.md` existiert; Server-Konfig ohne Access-Logs | ☐ |
 | D4 | **Tile-Anfragen verraten Position.** Offline-Korridor vorab laden; im Dokument benennen. | Hinweis im Onboarding/Datenschutz | ☐ |
 | D5 | **Nutzerprofil nur Opt-in, lokal verschlüsselt.** | Profil-Speicher nutzt verschlüsselten Speicher; Standard = leer | ☐ |

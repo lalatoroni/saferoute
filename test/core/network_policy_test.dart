@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:saferoute/core/network/network_policy.dart';
+import 'package:saferoute/core/services/offline_map_service.dart';
 
 /// Antwortet lokal, ohne echtes Netz — und zählt, ob überhaupt gesendet wurde.
 class _RecordingAdapter implements HttpClientAdapter {
@@ -120,5 +121,36 @@ void main() {
     }
     expect(offenders, isEmpty,
         reason: 'HTTP-Clients nur über createSafeDio() erzeugen');
+  });
+
+  test('GUARDRAILS D2 – Kachel-Provider ohne Speicher nutzt den geprüften Client',
+      () {
+    final provider = CachedTileProvider();
+    expect(provider.store, isNull);
+    expect(
+      provider.dio.interceptors.whereType<AllowlistInterceptor>(),
+      hasLength(1),
+    );
+  });
+
+  test('GUARDRAILS D2 – jeder TileLayer bekommt einen eigenen tileProvider',
+      () {
+    final missing = <String>[];
+    final files = Directory('lib')
+        .listSync(recursive: true)
+        .whereType<File>()
+        .where((f) => f.path.endsWith('.dart'));
+    for (final file in files) {
+      final source = file.readAsStringSync();
+      var index = source.indexOf('TileLayer(');
+      while (index != -1) {
+        final end = source.indexOf('),', index);
+        final call = source.substring(index, end == -1 ? source.length : end);
+        if (!call.contains('tileProvider:')) missing.add(file.path);
+        index = source.indexOf('TileLayer(', index + 1);
+      }
+    }
+    expect(missing, isEmpty,
+        reason: 'Ohne tileProvider lädt flutter_map an der Allowlist vorbei');
   });
 }
