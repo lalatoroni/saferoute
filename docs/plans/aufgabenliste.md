@@ -24,7 +24,7 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [ ] Veraltete „Nächste Schritte" in SafeRoute_v02.md aufräumen
 - [ ] Sync-Latenz messen (Ziel ≤ 15 min)
 - [ ] D1-CI-Skript: Allowlist für Pakete, kein Analytics/Tracking
-- [ ] Lizenzprüfung für Abhängigkeiten in CI (E7)
+- [x] Lizenzprüfung für Abhängigkeiten in CI (E7)
 
 ## P2 – Vor einem Launch
 - [ ] DSFA (D7)
