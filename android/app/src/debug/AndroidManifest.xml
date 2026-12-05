@@ -4,4 +4,7 @@
          to allow setting breakpoints, to provide hot reload, etc.
     -->
     <uses-permission android:name="android.permission.INTERNET"/>
+    <!-- Nur Debug-Builds: Der Spike-Test (#13) lädt das Kachelpaket über
+         http://10.0.2.2 vom CI-Runner. Release-Builds bleiben HTTPS-only. -->
+    <application android:usesCleartextTraffic="true"/>
 </manifest>

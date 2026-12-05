@@ -22,25 +22,54 @@ class RoutingService {
     String costing = 'auto',
     List<List<List<double>>> excludePolygons = const [],
   }) async {
+    try {
+      final response = await dio.post(
+        '$baseUrl/route',
+        data: buildRequest(
+          fromLon: fromLon,
+          fromLat: fromLat,
+          toLon: toLon,
+          toLat: toLat,
+          costing: costing,
+          excludePolygons: excludePolygons,
+        ),
+      );
+      return parseResponse(response.data);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Valhalla-`route`-Anfrage. Gemeinsam für Server- und On-Device-Routing,
+  /// damit beide exakt dieselben Regeln (Sperrzonen, Einheiten) anwenden.
+  static Map<String, dynamic> buildRequest({
+    required double fromLon,
+    required double fromLat,
+    required double toLon,
+    required double toLat,
+    String costing = 'auto',
+    List<List<List<double>>> excludePolygons = const [],
+  }) {
     final rings = excludePolygons
         .where((ring) => ring.length >= 3)
         .map(_closedRing)
         .toList();
-    try {
-      final response = await dio.post(
-        '$baseUrl/route',
-        data: {
-          'locations': [
-            {'lon': fromLon, 'lat': fromLat},
-            {'lon': toLon, 'lat': toLat},
-          ],
-          'costing': costing,
-          if (rings.isNotEmpty) 'exclude_polygons': rings,
-          'directions_options': {'units': 'kilometers'},
-        },
-      );
+    return {
+      'locations': [
+        {'lon': fromLon, 'lat': fromLat},
+        {'lon': toLon, 'lat': toLat},
+      ],
+      'costing': costing,
+      if (rings.isNotEmpty) 'exclude_polygons': rings,
+      'directions_options': {'units': 'kilometers'},
+    };
+  }
 
-      final trip = response.data['trip'] as Map;
+  /// Valhalla-Antwort → [RouteResult]; `null` bei Fehlerantwort oder
+  /// unerwartetem Format.
+  static RouteResult? parseResponse(Object? data) {
+    try {
+      final trip = (data as Map)['trip'] as Map;
       final summary = trip['summary'] as Map;
       final distanceKm = (summary['length'] as num).toDouble();
       final durationSec = (summary['time'] as num).toInt();
@@ -60,7 +89,7 @@ class RoutingService {
   }
 
   // Valhalla erwartet geschlossene Ringe (erster Punkt = letzter Punkt).
-  List<List<double>> _closedRing(List<List<double>> ring) {
+  static List<List<double>> _closedRing(List<List<double>> ring) {
     final first = ring.first;
     final last = ring.last;
     if (first[0] == last[0] && first[1] == last[1]) return ring;
@@ -69,7 +98,7 @@ class RoutingService {
 
   // Encoded polyline → [[lon, lat], ...]
   // Valhalla kodiert mit Präzision 6 (1e6), nicht 1e5 wie Google.
-  List<List<double>> _decodePolyline(String encoded) {
+  static List<List<double>> _decodePolyline(String encoded) {
     final result = <List<double>>[];
     int index = 0, lat = 0, lng = 0;
     while (index < encoded.length) {

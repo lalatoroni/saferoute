@@ -24,7 +24,8 @@ android {
         applicationId = "dev.saferoute.saferoute"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // valhalla-mobile braucht mindestens API 24 (Spike #13).
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -41,4 +42,10 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // SPIKE (Issue #13): Valhalla auf dem Gerät, MIT-Lizenz.
+    // https://github.com/Rallista/valhalla-mobile
+    implementation("io.github.rallista:valhalla-mobile:0.6.6")
 }
