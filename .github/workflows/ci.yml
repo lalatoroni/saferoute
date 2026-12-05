@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Datenschutz-Check der Abhängigkeiten (GUARDRAILS D1)
+        run: python3 tool/check_dependencies.py
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Analyse (GUARDRAILS E1)
+        run: flutter analyze
+      - name: Tests (GUARDRAILS E1)
+        run: flutter test
