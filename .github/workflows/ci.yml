@@ -28,6 +28,8 @@ jobs:
 
       - run: flutter --version
       - run: flutter pub get
+      - name: Lizenzprüfung der Abhängigkeiten (GUARDRAILS E7)
+        run: python3 tool/check_licenses.py
       - name: Analyse (GUARDRAILS E1)
         run: flutter analyze
       - name: Tests (GUARDRAILS E1)

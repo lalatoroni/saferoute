@@ -65,7 +65,7 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 | E4 | Scope-Änderungen: Issue mit Label `scope-change`, mindestens 7 Tage Diskussion, Eintrag im CHANGELOG. | Issue-Vorlage | ☐ |
 | E5 | `SECURITY.md` (Meldeweg, Frist), `CONTRIBUTING.md`, `CODE_OF_CONDUCT.md`. | Dateien im Repo | ☐ |
 | E6 | Schema-Prüfung der Feeds: Antwort passt nicht → Quelle gilt als ausgefallen (A4), nicht als „keine Warnung". Gilt für `mapData.json` (Liste von Objekten mit `id`) und für jedes Warnpolygon. | `warning_service_test.dart`, Gruppe „GUARDRAILS E6" | ☑ |
-| E7 | Lizenz-Check bei neuen Abhängigkeiten (kein GPL, siehe `flutter_map_tile_caching`). | CI-Lizenzprüfung | ☐ |
+| E7 | Lizenz-Check bei neuen Abhängigkeiten (kein GPL/AGPL/LGPL/SSPL/EUPL, siehe `flutter_map_tile_caching`). | CI-Schritt `tool/check_licenses.py` prüft die LICENSE jedes Pakets aus `pubspec.lock` im Pub-Cache | ☑ |
 | E8 | Haltungsdokument vor dem ersten Release veröffentlichen. | `docs/haltung.md` | ☐ |
 
 ## F. Recht und Veröffentlichung
