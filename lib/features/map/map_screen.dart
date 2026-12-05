@@ -15,7 +15,9 @@ import '../../core/models/danger_zone.dart';
 import '../../core/models/route_result.dart';
 import '../../core/models/situation_status.dart';
 import '../../core/models/warning_source.dart';
+import '../../core/data/dach_borders.dart';
 import 'widgets/compass_widget.dart';
+import 'widgets/destination_picker.dart';
 import 'widgets/offline_map_sheet.dart';
 import 'widgets/official_notice.dart';
 import 'widgets/situation_status_view.dart';
@@ -45,6 +47,8 @@ class _MapScreenState extends State<MapScreen> {
   Position? _position;
   RouteResult? _route;
   BorderCrossing? _destination;
+  List<BorderCrossing> _crossingOptions = const [];
+  bool _manualDestination = false;
   List<DangerZone> _dangerZones = [];
   DateTime? _lastSync;
   List<WarningSource> _failedSources = const [];
@@ -139,10 +143,31 @@ class _MapScreenState extends State<MapScreen> {
       }
 
       final pos = await Geolocator.getCurrentPosition();
-      final border = BorderService().nearestCrossing(
+      final ranked = BorderService().rankedCrossings(
         lon: pos.longitude,
         lat: pos.latitude,
       );
+      setState(() {
+        _position = pos;
+        _crossingOptions = ranked;
+      });
+      await _routeTo(pos, ranked.first, zones);
+    } catch (_) {
+      setState(() {
+        _loading = false;
+        _statusText = 'Routenberechnung fehlgeschlagen.';
+        _statusIsWarning = true;
+      });
+    }
+  }
+
+  /// Berechnet die Route zu [border]; schwere Gefahrenzonen werden umfahren.
+  Future<void> _routeTo(
+    Position pos,
+    BorderCrossing border,
+    List<DangerZone> zones,
+  ) async {
+    try {
       // Nur schwere Lagen sperren Straßen — sonst blockiert eine
       // bundesweite Sturmwarnung jede Route (siehe WarningSeverity).
       final polygons = zones
@@ -170,8 +195,8 @@ class _MapScreenState extends State<MapScreen> {
         avoidsZones = false;
       }
 
+      if (!mounted) return;
       setState(() {
-        _position = pos;
         _destination = border;
         _route = route;
         _loading = false;
@@ -192,12 +217,36 @@ class _MapScreenState extends State<MapScreen> {
         }
       });
     } catch (_) {
+      if (!mounted) return;
       setState(() {
         _loading = false;
         _statusText = 'Routenberechnung fehlgeschlagen.';
         _statusIsWarning = true;
       });
     }
+  }
+
+  Future<void> _openDestinationPicker() async {
+    final pos = _position;
+    if (pos == null || _crossingOptions.isEmpty) return;
+    final chosen = await showModalBottomSheet<BorderCrossing>(
+      context: context,
+      backgroundColor: _bg2,
+      isScrollControlled: true,
+      builder: (sheetContext) => DestinationPicker(
+        options: _crossingOptions,
+        selected: _destination,
+        onSelected: (crossing) => Navigator.of(sheetContext).pop(crossing),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() {
+      _manualDestination = chosen.name != _crossingOptions.first.name;
+      _loading = true;
+      _statusText = 'Berechne Route …';
+      _statusIsWarning = false;
+    });
+    await _routeTo(pos, chosen, _dangerZones);
   }
 
   /// Bewertung von Datenalter und Quellenlage (GUARDRAILS A2, A4).
@@ -367,15 +416,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Widget _buildPanel() {
     final country = _destination?.country ?? '—';
-    final countryName = {
-      'CH': 'SCHWEIZ',
-      'AT': 'ÖSTERREICH',
-      'FR': 'FRANKREICH',
-      'NL': 'NIEDERLANDE',
-      'PL': 'POLEN',
-      'CZ': 'TSCHECHIEN',
-      'DK': 'DÄNEMARK',
-    }[country] ?? country;
+    final countryName = (countryNames[country] ?? country).toUpperCase();
 
     final crossing = _destination?.name ?? '—';
     final distKm = _route?.distanceKm.round() ?? 0;
@@ -399,12 +440,35 @@ class _MapScreenState extends State<MapScreen> {
                         fontSize: 48,
                         fontWeight: FontWeight.w900,
                         letterSpacing: 2)),
-                Text(crossing,
-                    style: const TextStyle(color: _textMid, fontSize: 14)),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(crossing,
+                          style:
+                              const TextStyle(color: _textMid, fontSize: 14)),
+                    ),
+                    if (_crossingOptions.isNotEmpty)
+                      TextButton(
+                        onPressed: _openDestinationPicker,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _teal,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        child: const Text('Ziel ändern',
+                            style: TextStyle(fontSize: 13)),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 4),
-                const Text(
-                  'Nächste sichere Grenze — automatisch ermittelt',
-                  style: TextStyle(color: _textDim, fontSize: 13),
+                // Kein „sicher": Ob ein Übergang offen ist, weiß die App nicht
+                // (GUARDRAILS A9, B2).
+                Text(
+                  _manualDestination
+                      ? 'Selbst gewähltes Ziel'
+                      : 'Nächster Grenzübergang (Luftlinie) — automatisch '
+                          'ermittelt',
+                  style: const TextStyle(color: _textDim, fontSize: 13),
                 ),
                 const Divider(color: Color(0xFF1A2234), height: 24),
                 Row(

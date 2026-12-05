@@ -22,7 +22,7 @@
 - **Kein Offline-Paket für ganz DACH:** gesichert wird der Korridor um die berechnete Route (Zoom 8–14), nicht die gesamte Region — das wären mehrere GB
 - **Offline-Sichern nur mit eigenem Kachelserver:** gegen `tile.openstreetmap.org` ist es gesperrt, weil die OSM Tile Usage Policy Bulk-Downloads verbietet
 - **Kein On-Device-Routing:** braucht einen erreichbaren Valhalla-Server (Phase 2: FFI on-device)
-- Grenzübergänge nur aus deutscher Perspektive (14 statische Punkte)
+- Grenzübergänge nur aus deutscher Perspektive (38 statische, mit OpenStreetMap geprüfte Punkte in alle neun Nachbarländer)
 
 ### Welche Warnungen sperren die Route?
 
