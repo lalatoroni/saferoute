@@ -3,9 +3,9 @@
 Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-Historie. Regeln: siehe [GUARDRAILS.md](../../GUARDRAILS.md) (IDs in Klammern).
 
 ## P0 – Phase 1 abschließen und Sicherheit
-- [ ] Veraltete-Daten-Anzeige: gelb ab 30 min, rot ab 6 h (A2)
-- [ ] Dauerhafter Hinweis „Amtliche Anweisungen haben Vorrang" (A1)
-- [ ] Quellen-Schwelle für „eingeschränkt verlässlich" (A4)
+- [x] Veraltete-Daten-Anzeige: gelb ab 30 min, rot ab 6 h (A2)
+- [x] Dauerhafter Hinweis „Amtliche Anweisungen haben Vorrang" (A1)
+- [x] Quellen-Schwelle für „eingeschränkt verlässlich" (A4)
 - [ ] Feed-Schema-Prüfung: Abweichung = Quelle ausgefallen (E6)
 - [ ] Zentraler HTTP-Client mit Host-Allowlist (D2)
 - [ ] Valhalla-Server mit HTTPS hosten, ohne Koordinaten-Logs, Datenschutzpunkt dokumentieren (D3)
