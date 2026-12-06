@@ -32,7 +32,10 @@ env:
   # Kachelformat muss zur Valhalla-Version der App passen (valhalla-mobile 0.6.6).
   VALHALLA_IMAGE: ghcr.io/valhalla/valhalla:3.9.2
   VALHALLA_VERSION: 3.9.2
+  # Geofabrik lehnt Verbindungen von GitHub-Runnern zeitweise ab
+  # ("Failed to connect"); openstreetmap.fr dient als Spiegel.
   GEOFABRIK: https://download.geofabrik.de/europe
+  OSMFR: https://download.openstreetmap.fr/extracts/europe
   # GitHub erlaubt max. 2 GiB je Release-Datei.
   PART_SIZE: 1900M
 
@@ -47,14 +50,16 @@ jobs:
       - id: m
         run: |
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            M='[{"name":"probe-basis","kind":"basis","countries":"DE","pbf":"germany/saarland"},
-                {"name":"probe-detail","kind":"detail","countries":"DE","pbf":"germany/saarland"}]'
+            # Probe mit echten Ländern, damit auch Zusammenführen und Spiegel
+            # getestet werden; Schweiz ist das kleinste der drei.
+            M='[{"name":"probe-basis","kind":"basis","countries":"AT,CH","regions":"at ch"},
+                {"name":"probe-detail","kind":"detail","countries":"CH","regions":"ch"}]'
             echo "publish=false" >> "$GITHUB_OUTPUT"
           else
-            M='[{"name":"basis-dach","kind":"basis","countries":"DE,AT,CH","pbf":"dach"},
-                {"name":"detail-de","kind":"detail","countries":"DE","pbf":"germany"},
-                {"name":"detail-at","kind":"detail","countries":"AT","pbf":"austria"},
-                {"name":"detail-ch","kind":"detail","countries":"CH","pbf":"switzerland"}]'
+            M='[{"name":"basis-dach","kind":"basis","countries":"DE,AT,CH","regions":"de at ch"},
+                {"name":"detail-de","kind":"detail","countries":"DE","regions":"de"},
+                {"name":"detail-at","kind":"detail","countries":"AT","regions":"at"},
+                {"name":"detail-ch","kind":"detail","countries":"CH","regions":"ch"}]'
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
           echo "matrix=$(echo "$M" | tr -d '\n ')" >> "$GITHUB_OUTPUT"
@@ -103,22 +108,43 @@ jobs:
       - name: osmium installieren
         run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
 
-      - name: OSM-Extrakt laden
+      - name: OSM-Extrakte laden (Geofabrik, sonst Spiegel)
+        env:
+          REGIONS: ${{ matrix.pkg.regions }}
         run: |
-          curl -sSfL --retry 6 --retry-all-errors --retry-delay 30 \
-            -o /mnt/work/in.osm.pbf "$GEOFABRIK/${{ matrix.pkg.pbf }}-latest.osm.pbf"
-          D=$(osmium fileinfo -g header.option.osmosis_replication_timestamp /mnt/work/in.osm.pbf | cut -c1-10)
-          [ -n "$D" ] || D=$(date -u +%Y-%m-%d)
-          echo "OSM_DATE=$D" >> "$GITHUB_ENV"
+          cd /mnt/work
+          declare -A SRC=([de]=germany [at]=austria [ch]=switzerland)
+          OLDEST=""
+          for r in $REGIONS; do
+            f="${SRC[$r]}-latest.osm.pbf"
+            curl -sSfL --retry 2 --retry-all-errors --retry-delay 20 -o "$r.osm.pbf" "$GEOFABRIK/$f" \
+              || { echo "Geofabrik nicht erreichbar, nehme Spiegel für $r"; \
+                   curl -sSfL --retry 6 --retry-all-errors --retry-delay 30 -o "$r.osm.pbf" "$OSMFR/$f"; }
+            D=$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$r.osm.pbf" | cut -c1-10)
+            [ -n "$D" ] || D=$(osmium fileinfo -g header.option.timestamp "$r.osm.pbf" | cut -c1-10)
+            [ -n "$D" ] || D=$(date -u +%Y-%m-%d)
+            echo "$r: $(du -h "$r.osm.pbf" | cut -f1), Stand $D"
+            # Das Paket ist so alt wie sein ältester Bestandteil.
+            if [ -z "$OLDEST" ] || [[ "$D" < "$OLDEST" ]]; then OLDEST="$D"; fi
+          done
+          echo "OSM_DATE=$OLDEST" >> "$GITHUB_ENV"
 
       - name: Nur Hauptstraßen (Basispaket)
         if: matrix.pkg.kind == 'basis'
         run: |
           cd /mnt/work
-          osmium tags-filter in.osm.pbf \
-            w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link \
-            -o filtered.osm.pbf
-          mv filtered.osm.pbf in.osm.pbf
+          for f in ??.osm.pbf; do
+            osmium tags-filter "$f" \
+              w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link \
+              -o "f-$f" && mv "f-$f" "$f"
+          done
+
+      - name: Länder zusammenführen
+        run: |
+          cd /mnt/work
+          n=$(ls ??.osm.pbf | wc -l)
+          if [ "$n" -gt 1 ]; then osmium merge ??.osm.pbf -o in.osm.pbf && rm ??.osm.pbf; else mv ??.osm.pbf in.osm.pbf; fi
+          du -h in.osm.pbf
 
       - name: Valhalla-Kacheln bauen
         run: |
