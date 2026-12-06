@@ -12,7 +12,7 @@
 
 ## Features (Stand Phase 1)
 
-- **Grenzübergänge:** 38 mit OpenStreetMap geprüfte Übergänge von Deutschland in alle neun Nachbarländer; der nächste (Luftlinie) wird automatisch vorgeschlagen
+- **Grenzübergänge:** 69 aus OpenStreetMap abgeleitete Übergänge: 38 von Deutschland in alle neun Nachbarländer, dazu 31 aus Österreich und der Schweiz hinaus. Die App erkennt offline, in welchem der drei Länder man ist, und schlägt den nächsten Übergang (Luftlinie) aus diesem Land vor.
 - **Ziel wählbar:** „Ziel ändern“ zeigt die acht nächsten Übergänge — mit dem Hinweis, dass Übergänge geschlossen oder überlastet sein können
 - Routing über Valhalla (Open Source) — **schwere Gefahrenzonen werden als `exclude_polygons` umfahren**; gelingt das nicht, warnt die App sichtbar
 - Gefahren-Overlay aus **sechs amtlichen Quellen** (`warnung.bund.de/api31`, BBK): MoWaS (das, was NINA anzeigt), KATWARN, BIWAPP, DWD, Länderübergreifendes Hochwasserportal, Polizeimeldungen
@@ -31,7 +31,7 @@
 - **Kein Offline-Paket für ganz DACH:** gesichert wird der Korridor um die berechnete Route (Zoom 8–14), nicht die gesamte Region — das wären mehrere GB
 - **Offline-Sichern nur mit eigenem Kachelserver:** gegen `tile.openstreetmap.org` ist es gesperrt, weil die OSM Tile Usage Policy Bulk-Downloads verbietet
 - **Kein On-Device-Routing:** braucht einen erreichbaren Valhalla-Server, der Startposition und Ziel sieht (Machbarkeit: [#13](https://github.com/lalatoroni/saferoute/issues/13))
-- **Grenzübergänge nur aus deutscher Perspektive;** Zielpunkte auf ca. 1,5 km genau, „nächster“ heißt Luftlinie, nicht Fahrzeit
+- **Grenzübergänge lückenhaft für Österreich und die Schweiz** (z. B. fehlen Karawanken, Nickelsdorf, Reschenpass). Die meisten Zielpunkte liegen ~150 m vor der Grenze auf der Grenzstraße, 8 deutsche nur auf ca. 1,5 km genau. „Nächster“ heißt Luftlinie, nicht Fahrzeit.
 - **Kein Wissen über offene oder geschlossene Grenzen** — die App sagt das, statt „sicher“ zu versprechen
 
 ### Welche Warnungen sperren die Route?
