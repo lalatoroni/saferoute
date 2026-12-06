@@ -11,6 +11,8 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   const decisionFiles = [
     'lib/core/services/routing_service.dart',
+    'lib/core/services/route_engine.dart',
+    'lib/core/services/route_planner.dart',
     'lib/core/services/border_service.dart',
     'lib/core/services/warning_service.dart',
     'lib/core/services/sync_service.dart',

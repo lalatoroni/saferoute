@@ -30,7 +30,7 @@
 
 - **Kein Offline-Paket für ganz DACH:** gesichert wird der Korridor um die berechnete Route (Zoom 8–14), nicht die gesamte Region — das wären mehrere GB
 - **Offline-Sichern nur mit eigenem Kachelserver:** gegen `tile.openstreetmap.org` ist es gesperrt, weil die OSM Tile Usage Policy Bulk-Downloads verbietet
-- **Kein On-Device-Routing:** braucht einen erreichbaren Valhalla-Server, der Startposition und Ziel sieht (Machbarkeit: [#13](https://github.com/lalatoroni/saferoute/issues/13))
+- **Kein On-Device-Routing:** braucht einen erreichbaren Valhalla-Server, der Startposition und Ziel sieht (Machbarkeit geprüft in [#13](https://github.com/lalatoroni/saferoute/issues/13), Umsetzung in [#17](https://github.com/lalatoroni/saferoute/issues/17))
 - **Grenzübergänge lückenhaft für Österreich und die Schweiz** (z. B. fehlen Karawanken, Nickelsdorf, Reschenpass). Die meisten Zielpunkte liegen ~150 m vor der Grenze auf der Grenzstraße, 8 deutsche nur auf ca. 1,5 km genau. „Nächster“ heißt Luftlinie, nicht Fahrzeit.
 - **Kein Wissen über offene oder geschlossene Grenzen** — die App sagt das, statt „sicher“ zu versprechen
 
