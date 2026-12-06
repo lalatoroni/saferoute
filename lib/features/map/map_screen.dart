@@ -8,6 +8,7 @@ import '../../core/data/tile_source.dart';
 import '../../core/database/tile_cache_store.dart';
 import '../../core/services/border_service.dart';
 import '../../core/services/offline_map_service.dart';
+import '../../core/services/route_planner.dart';
 import '../../core/services/routing_service.dart';
 import '../../core/services/warning_service.dart';
 import '../../core/database/db_helper.dart';
@@ -179,47 +180,23 @@ class _MapScreenState extends State<MapScreen> {
           .where((z) => z.blocksRouting)
           .map((z) => z.polygon)
           .toList();
-      final routing = RoutingService();
-
-      var route = await routing.route(
+      // Reihenfolge der Engines: heute nur der Server; Basis- und
+      // Detailpaket kommen mit #17 davor.
+      final plan = await RoutePlanner([RoutingService()]).plan(
         fromLon: pos.longitude,
         fromLat: pos.latitude,
         toLon: border.lon,
         toLat: border.lat,
         excludePolygons: polygons,
       );
-      var avoidsZones = route != null;
-      if (route == null && polygons.isNotEmpty) {
-        // Fallback ohne Umfahrung — wird unten ehrlich gekennzeichnet.
-        route = await routing.route(
-          fromLon: pos.longitude,
-          fromLat: pos.latitude,
-          toLon: border.lon,
-          toLat: border.lat,
-        );
-        avoidsZones = false;
-      }
 
       if (!mounted) return;
       setState(() {
         _destination = border;
-        _route = route;
+        _route = plan.route;
         _loading = false;
-        if (route == null) {
-          _statusText = 'Routing-Dienst nicht erreichbar — keine Route.';
-          _statusIsWarning = true;
-        } else if (polygons.isEmpty) {
-          _statusText = 'Keine sperrenden Gefahrenzonen. Nur Behördendaten.';
-          _statusIsWarning = false;
-        } else if (avoidsZones) {
-          _statusText = 'Route umfährt ${polygons.length} '
-              'Gefahrenzone${polygons.length == 1 ? '' : 'n'}.';
-          _statusIsWarning = false;
-        } else {
-          _statusText = 'Achtung: Gefahrenzonen konnten nicht '
-              'umfahren werden.';
-          _statusIsWarning = true;
-        }
+        _statusText = plan.statusText;
+        _statusIsWarning = plan.isWarning;
       });
     } catch (_) {
       if (!mounted) return;
