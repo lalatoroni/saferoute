@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 40
     steps:
       - name: OSM-Extrakt Saarland laden
-        run: curl -sSfL -o saarland.osm.pbf https://download.geofabrik.de/europe/germany/saarland-latest.osm.pbf
+        run: curl -sSfL --retry 6 --retry-all-errors --retry-delay 30 -o saarland.osm.pbf https://download.geofabrik.de/europe/germany/saarland-latest.osm.pbf
       - name: Valhalla-Kacheln bauen
         run: |
           mkdir -p work && mv saarland.osm.pbf work/
@@ -112,7 +112,8 @@ jobs:
             grep -o 'SPIKE .*' spike.log || echo "keine SPIKE-Zeilen"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
-          grep -q "All tests passed" spike.log
+          # flutter test meldet „🎉 N tests passed.“ bzw. „All tests passed!“
+          grep -qE "tests? passed|All tests passed" spike.log && ! grep -q "Some tests failed" spike.log
 
   apk-size:
     runs-on: ubuntu-latest
@@ -156,7 +157,7 @@ jobs:
       - name: OSM-Extrakt Deutschland laden
         run: |
           sudo mkdir -p /mnt/work && sudo chown "$USER" /mnt/work
-          curl -sSfL -o /mnt/work/germany.osm.pbf https://download.geofabrik.de/europe/germany-latest.osm.pbf
+          curl -sSfL --retry 6 --retry-all-errors --retry-delay 30 -o /mnt/work/germany.osm.pbf https://download.geofabrik.de/europe/germany-latest.osm.pbf
       - name: Nur Hauptstraßen filtern
         if: matrix.variant == 'hauptstrassen'
         run: |
