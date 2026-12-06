@@ -148,7 +148,7 @@ class _MapScreenState extends State<MapScreen> {
       }
 
       final pos = await Geolocator.getCurrentPosition();
-      final ranked = BorderService().rankedCrossings(
+      final ranked = const BorderService().rankedCrossings(
         lon: pos.longitude,
         lat: pos.latitude,
       );
