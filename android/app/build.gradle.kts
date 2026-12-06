@@ -48,4 +48,8 @@ dependencies {
     // SPIKE (Issue #13): Valhalla auf dem Gerät, MIT-Lizenz.
     // https://github.com/Rallista/valhalla-mobile
     implementation("io.github.rallista:valhalla-mobile:0.6.6")
+    // valhalla-mobile zieht die Konfig-/Modellklassen nur als runtime-Abhängigkeit
+    // mit; MainActivity braucht ValhallaConfig aber zur Compile-Zeit.
+    implementation("io.github.rallista:valhalla-models-config:0.6.0")
+    implementation("io.github.rallista:valhalla-models:0.6.0")
 }
