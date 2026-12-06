@@ -21,8 +21,9 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 ## P1 – Qualität und Lücken
 - [ ] `package:flutter/material.dart` → `package:material_ui` migrieren (deprecated ab Flutter 3.47), danach CI-Pin 3.44.9 anheben
 - [x] Grenzübergänge korrigiert und ausgebaut (38 geprüfte Punkte in alle 9 Nachbarländer), Ziel änderbar (A9)
-- [ ] Grenzübergänge aus AT/CH-Perspektive
-- [ ] Zielpunkte direkt auf die Hauptstraße des Übergangs legen (heute ≤ ~1,5 km genau)
+- [x] Grenzübergänge aus AT/CH-Perspektive (31 Übergänge, Land offline per `CountryLocator`)
+- [x] Zielpunkte auf die Grenzstraße legen (61 von 69, Rest ≤ ~1,5 km)
+- [ ] Fehlende AT/CH-Übergänge ergänzen (Karawanken, Nickelsdorf, Reschen, Arnoldstein, Drasenhofen, Genf-Bardonnex u. a.) und 8 ungenaue DE-Punkte nachziehen
 - [ ] iOS-Hintergrund-Sync (BGTaskScheduler)
 - [ ] README korrigieren („nur NINA, OSM" → 6 Quellen)
 - [ ] Veraltete „Nächste Schritte" in SafeRoute_v02.md aufräumen

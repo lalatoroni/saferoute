@@ -11,6 +11,7 @@ Alle nennenswerten Änderungen an SafeRoute. Scope-Änderungen (GUARDRAILS E4) v
 - Onboarding und README versprachen „kein Upload" der Route, obwohl Start und Ziel an den Routing-Server gehen (#10)
 
 ### Neu
+- Grenzübergänge aus Sicht von Österreich und der Schweiz (31), Land wird offline erkannt; Zielpunkte ~150 m vor der Grenze auf der Grenzstraße
 - Lageanzeige: Alter der Warndaten (grün/gelb/rot), Schwelle für ausgefallene Quellen, dauerhafter Hinweis auf amtliche Anweisungen (A1, A2, A4 – #5)
 - Host-Allowlist für alle Netzwerkzugriffe, keine Weiterleitungen (D2 – #6)
 - Schema-Prüfung der Warn-Feeds (E6 – #7)

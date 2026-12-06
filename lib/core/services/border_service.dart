@@ -1,7 +1,13 @@
 import 'dart:math';
+
 import '../data/dach_borders.dart';
+import 'country_locator.dart';
 
 class BorderCrossing {
+  /// Land, aus dem man über diesen Übergang ausreist.
+  final String from;
+
+  /// Zielland hinter dem Übergang.
   final String country;
   final double lon;
   final double lat;
@@ -9,6 +15,7 @@ class BorderCrossing {
   final double distanceKm;
 
   const BorderCrossing({
+    this.from = 'DE',
     required this.country,
     required this.lon,
     required this.lat,
@@ -18,30 +25,41 @@ class BorderCrossing {
 }
 
 class BorderService {
-  /// Alle Grenzübergänge nach Luftlinie sortiert, nächster zuerst.
+  final CountryLocator locator;
+
+  const BorderService({this.locator = const CountryLocator()});
+
+  /// Übergänge aus dem Land, in dem [lon]/[lat] liegt, nach Luftlinie
+  /// sortiert, nächster zuerst.
   ///
   /// Grundlage für die Zielauswahl (GUARDRAILS A9): Der nächste Übergang ist
   /// nur ein Vorschlag — er kann geschlossen oder überlastet sein.
+  ///
+  /// [fromCountry] überschreibt die automatische Landesbestimmung. Liegt der
+  /// Punkt in keinem der drei Länder (z. B. auf dem Bodensee), gilt das Land
+  /// des nächstgelegenen Übergangs.
   List<BorderCrossing> rankedCrossings({
     required double lon,
     required double lat,
+    String? fromCountry,
   }) {
-    final all = <BorderCrossing>[];
-    dachBorderCrossings.forEach((country, crossings) {
-      for (final c in crossings) {
-        final cLon = c[0] as double;
-        final cLat = c[1] as double;
-        all.add(BorderCrossing(
-          country: country,
-          lon: cLon,
-          lat: cLat,
-          name: c[2] as String,
-          distanceKm: _haversineKm(lat, lon, cLat, cLon),
-        ));
-      }
-    });
-    all.sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
-    return all;
+    final all = [
+      for (final p in borderPoints)
+        BorderCrossing(
+          from: p.from,
+          country: p.to,
+          lon: p.lon,
+          lat: p.lat,
+          name: p.name,
+          distanceKm: _haversineKm(lat, lon, p.lat, p.lon),
+        ),
+    ]..sort((a, b) => a.distanceKm.compareTo(b.distanceKm));
+
+    final from = fromCountry ??
+        locator.countryAt(lon: lon, lat: lat) ??
+        all.first.from;
+    final own = all.where((c) => c.from == from).toList();
+    return own.isEmpty ? all : own;
   }
 
   BorderCrossing nearestCrossing({required double lon, required double lat}) =>
