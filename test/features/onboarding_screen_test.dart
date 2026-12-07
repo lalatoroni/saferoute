@@ -21,6 +21,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: OnboardingScreen()),
     );
+    await tester.ensureVisible(find.text('Ich bin dabei'));
     await tester.tap(find.text('Ich bin dabei'));
     // Einen Frame pumpen damit die Navigation startet
     await tester.pump();
@@ -34,10 +35,13 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: OnboardingScreen()),
     );
-    expect(find.textContaining('Routing-Server'), findsOneWidget);
+    // Seit #17 rechnet das Gerät die Route; Start und Ziel bleiben dort.
+    expect(find.textContaining('rechnet dein Gerät'), findsOneWidget);
+    expect(find.textContaining('Routing-Server'), findsNothing);
+    // Was trotzdem rausgeht, bleibt benannt.
     expect(find.textContaining('Kachelserver'), findsOneWidget);
-    expect(find.textContaining('kein Upload'), findsNothing,
-        reason: 'Start und Ziel gehen an den Routing-Server');
+    expect(find.textContaining('GitHub'), findsOneWidget);
+    expect(find.textContaining('warnung.bund.de'), findsOneWidget);
   });
 
   testWidgets('passt auch auf ein kleines Display ohne Überlauf',

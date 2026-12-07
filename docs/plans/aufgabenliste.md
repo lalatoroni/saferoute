@@ -48,12 +48,15 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [ ] Modell-Download mit SHA-256-Prüfung (B7), App funktioniert ohne Modell (B6)
 - [ ] Nutzerprofil (Opt-in, verschlüsselt, D5)
 - [x] On-Device-Routing: Spike mit `valhalla-mobile` ([#13](https://github.com/lalatoroni/saferoute/issues/13)), Messwerte im Issue
-- [ ] On-Device-Routing umsetzen ([#17](https://github.com/lalatoroni/saferoute/issues/17), Merge frühestens 13.12.2026):
+- [x] On-Device-Routing umsetzen ([#17](https://github.com/lalatoroni/saferoute/issues/17), gemergt 07.12.2026 auf Wunsch des Maintainers):
   - [x] 1. Routing-Schnittstelle `RouteEngine` + `RoutePlanner` (Engines in Reihenfolge, Umfahrung vor Bequemlichkeit, A3 testbar)
-  - [x] 2a. Pakete automatisch bauen und als GitHub-Release veröffentlichen (`routing-packages.yml`, monatlich; Manifest `routing-aktuell/manifest.json`)
-  - [ ] 2b. App lädt das Basispaket nach Freigabe selbst (Manifest, SHA-256, Wiederaufnahme, Allowlist + `docs/privacy.md`), Valhalla auf dem Gerät, Server-Engine entfernen (Entscheidung: rein offline)
-  - [ ] 3. Erste Meile als Luftlinie (A10, A11)
-  - [ ] 4. Optionales Detailpaket (nur auf Nutzerwunsch)
+  - [x] 2. Hauptstraßen-Basispaket: Download, Prüfsumme, Valhalla auf dem Gerät
+    - [x] 2a. Pakete per CI bauen und als GitHub-Release veröffentlichen (`routing-packages.yml`, monatlich; PR #20)
+    - [x] 2b. App: Manifest, Download mit Freigabe, SHA-256, Fortsetzen, Engine auf dem Gerät (Android)
+    - [x] 2c. iOS-Brücke für `valhalla-mobile` (iOS ab 16.4, Entscheidung 07.12.2026)
+    - [x] 5. Routing-Server entfernen, sobald Android und iOS auf dem Gerät routen (Entscheidung 07.12.2026: erst nach 2c)
+  - [x] 3. Erste Meile als Luftlinie (A10, A11)
+  - [x] 4. Optionales Detailpaket (nur auf Nutzerwunsch)
 - [ ] Voller DACH-Kartendownload
 - [ ] GDACS als Quelle
 

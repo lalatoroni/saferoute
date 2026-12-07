@@ -6,10 +6,11 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../core/data/tile_source.dart';
 import '../../core/database/tile_cache_store.dart';
+import '../../core/routing/routing_packages.dart';
 import '../../core/services/border_service.dart';
+import '../../core/services/first_mile.dart';
 import '../../core/services/offline_map_service.dart';
 import '../../core/services/route_planner.dart';
-import '../../core/services/routing_service.dart';
 import '../../core/services/warning_service.dart';
 import '../../core/database/db_helper.dart';
 import '../../core/models/danger_zone.dart';
@@ -19,8 +20,10 @@ import '../../core/models/warning_source.dart';
 import '../../core/data/dach_borders.dart';
 import 'widgets/compass_widget.dart';
 import 'widgets/destination_picker.dart';
+import 'widgets/first_mile_layer.dart';
 import 'widgets/offline_map_sheet.dart';
 import 'widgets/official_notice.dart';
+import 'widgets/routing_package_sheet.dart';
 import 'widgets/situation_status_view.dart';
 
 class MapScreen extends StatefulWidget {
@@ -31,6 +34,11 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
+  /// Ohne Routing-Paket kann die App keine Route rechnen. Ehrlich sagen und
+  /// den Weg zum Laden zeigen, statt still nichts anzuzeigen.
+  static const noPackageText = 'Keine Route: Offline-Routing ist noch nicht '
+      'eingerichtet. Tippe auf „Einrichten“.';
+
   static const _teal = Color(0xFF00CFA8);
   static const _orange = Color(0xFFFF6B35);
   static const _bg = Color(0xFF0C0F18);
@@ -46,6 +54,15 @@ class _MapScreenState extends State<MapScreen> {
   // eigenen HTTP-Client an der Host-Allowlist vorbei (GUARDRAILS D2).
   CachedTileProvider _tileProvider = CachedTileProvider();
   bool _tileStoreReady = false;
+
+  /// Offline-Routing-Pakete (#17); `null`, solange die Ablage nicht offen ist.
+  RoutingPackages? _packages;
+
+  /// Engine, die die angezeigte Route berechnet hat.
+  String? _engineLabel;
+
+  /// Luftlinie zur nächsten Hauptstraße (A10, A11).
+  FirstMile? _firstMile;
 
   Position? _position;
   RouteResult? _route;
@@ -81,6 +98,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _init() async {
     await _openTileStore();
+    await _openRoutingPackages();
     final zones = await _loadDangerZones();
     await _locateAndRoute(zones);
   }
@@ -96,6 +114,15 @@ class _MapScreenState extends State<MapScreen> {
       }
     } catch (_) {
       // Ohne Kachelspeicher läuft die Karte weiter — nur eben online.
+    }
+  }
+
+  Future<void> _openRoutingPackages() async {
+    try {
+      final packages = await RoutingPackages.open();
+      if (mounted) setState(() => _packages = packages);
+    } catch (_) {
+      // Ohne Paketablage gibt es keine Route; die App sagt das (siehe _routeTo).
     }
   }
 
@@ -180,9 +207,22 @@ class _MapScreenState extends State<MapScreen> {
           .where((z) => z.blocksRouting)
           .map((z) => z.polygon)
           .toList();
-      // Reihenfolge der Engines: heute nur der Server; Basis- und
-      // Detailpaket kommen mit #17 davor.
-      final plan = await RoutePlanner([RoutingService()]).plan(
+      // Nur Pakete auf dem Gerät: Start und Ziel verlassen es nie (D3).
+      final engines = _packages?.engines ?? const [];
+      if (engines.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _destination = border;
+          _route = null;
+          _engineLabel = null;
+          _firstMile = null;
+          _loading = false;
+          _statusText = noPackageText;
+          _statusIsWarning = true;
+        });
+        return;
+      }
+      final plan = await RoutePlanner(engines).plan(
         fromLon: pos.longitude,
         fromLat: pos.latitude,
         toLon: border.lon,
@@ -194,6 +234,8 @@ class _MapScreenState extends State<MapScreen> {
       setState(() {
         _destination = border;
         _route = plan.route;
+        _engineLabel = plan.engineLabel;
+        _firstMile = plan.firstMile;
         _loading = false;
         _statusText = plan.statusText;
         _statusIsWarning = plan.isWarning;
@@ -229,6 +271,46 @@ class _MapScreenState extends State<MapScreen> {
       _statusIsWarning = false;
     });
     await _routeTo(pos, chosen, _dangerZones);
+  }
+
+  Future<void> _openRoutingSheet() async {
+    final packages = _packages;
+    if (packages == null) return;
+    String fingerprint() =>
+        packages.installed.map((p) => '${p.name}:${p.sha256}').join(',');
+    final before = fingerprint();
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _bg2,
+      isScrollControlled: true,
+      builder: (_) => RoutingPackageSheet(packages: packages),
+    );
+    await packages.refresh();
+    if (!mounted) return;
+    setState(() {});
+    // Neues oder gelöschtes Paket: Route neu berechnen.
+    final pos = _position;
+    final dest = _destination;
+    if (fingerprint() != before && pos != null && dest != null) {
+      setState(() {
+        _loading = true;
+        _statusText = 'Berechne Route …';
+        _statusIsWarning = false;
+      });
+      await _routeTo(pos, dest, _dangerZones);
+    }
+  }
+
+  /// Ob und mit welchem Stand offline geroutet wird; das Paket kennt keine
+  /// Sperrungen nach seinem Stand.
+  String get _routingSourceText {
+    final installed = _packages?.installed ?? const [];
+    // Ältester Stand zählt: So alt ist das Wissen über die Straßen höchstens.
+    final pkg = installed.isEmpty
+        ? 'Offline-Routing nicht eingerichtet'
+        : 'Offline-Paket Stand ${formatDate(installed.map((p) => p.osmDate).reduce((a, b) => a.isBefore(b) ? a : b))}';
+    final engine = _engineLabel;
+    return engine == null ? pkg : '$pkg · berechnet mit: $engine';
   }
 
   /// Bewertung von Datenalter und Quellenlage (GUARDRAILS A2, A4).
@@ -361,6 +443,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ],
               ),
+            if (_firstMile != null) FirstMileLayer(firstMile: _firstMile!),
             if (_position != null)
               MarkerLayer(
                 markers: [
@@ -486,6 +569,27 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                         child: const Text('Offline sichern',
                             style: TextStyle(fontSize: 13)),
+                      ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(_routingSourceText,
+                          style:
+                              const TextStyle(color: _textDim, fontSize: 12)),
+                    ),
+                    if (_packages != null)
+                      TextButton(
+                        onPressed: _openRoutingSheet,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _teal,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        child: Text(
+                            _packages!.installed.isEmpty ? 'Einrichten' : 'Verwalten',
+                            style: const TextStyle(fontSize: 13)),
                       ),
                   ],
                 ),

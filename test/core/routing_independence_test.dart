@@ -10,9 +10,13 @@ import 'package:flutter_test/flutter_test.dart';
 /// `lib/core/ai/` oder `lib/features/assistant/`.
 void main() {
   const decisionFiles = [
-    'lib/core/services/routing_service.dart',
     'lib/core/services/route_engine.dart',
     'lib/core/services/route_planner.dart',
+    'lib/core/services/on_device_route_engine.dart',
+    'lib/core/services/valhalla_protocol.dart',
+    'lib/core/services/first_mile.dart',
+    'lib/core/data/geo.dart',
+    'lib/core/routing/routing_packages.dart',
     'lib/core/services/border_service.dart',
     'lib/core/services/warning_service.dart',
     'lib/core/services/sync_service.dart',

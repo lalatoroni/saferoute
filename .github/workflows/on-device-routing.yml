@@ -1,0 +1,165 @@
+name: On-Device-Routing (#17)
+
+# Prüft, dass Valhalla wirklich auf dem Gerät routet: echtes Kachelpaket
+# (Luxemburg, klein, grenzt an DE), echte native Brücke.
+#  - Android-Emulator: valhalla-mobile über MainActivity.kt
+#  - iOS-Simulator:    valhalla-mobile über packages/saferoute_valhalla
+# Kein Pflicht-Check für den Merge; läuft bei Änderungen an der Brücke.
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/on-device-routing.yml"
+      - "integration_test/**"
+      - "android/**"
+      - "ios/**"
+      - "packages/saferoute_valhalla/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - "lib/core/services/on_device_route_engine.dart"
+      - "lib/core/services/valhalla_protocol.dart"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: on-device-routing-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Kachelformat passend zu valhalla-mobile 0.6.6 (appValhallaVersion).
+  VALHALLA_IMAGE: ghcr.io/valhalla/valhalla:3.9.2
+
+jobs:
+  tiles:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: OSM-Extrakt Luxemburg laden (Geofabrik, sonst Spiegel)
+        run: |
+          curl -sSfL --retry 2 --retry-all-errors --retry-delay 20 -o lu.osm.pbf \
+              https://download.geofabrik.de/europe/luxembourg-latest.osm.pbf \
+            || curl -sSfL --retry 6 --retry-all-errors --retry-delay 30 -o lu.osm.pbf \
+              https://download.openstreetmap.fr/extracts/europe/luxembourg-latest.osm.pbf
+          du -h lu.osm.pbf
+      - name: Valhalla-Kacheln bauen
+        run: |
+          mkdir -p work && mv lu.osm.pbf work/
+          docker run --rm --user 0 -v "$PWD/work:/data" --entrypoint bash "$VALHALLA_IMAGE" -c '
+            set -e
+            cd /data
+            valhalla_build_config --mjolnir-tile-dir /data/tiles --mjolnir-tile-extract /data/lu.tar > valhalla.json
+            valhalla_build_tiles -c valhalla.json lu.osm.pbf
+            valhalla_build_extract -c valhalla.json -v
+            chmod -R a+rwX /data'
+          du -h work/lu.tar
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lu-tiles
+          path: work/lu.tar
+          retention-days: 3
+
+  android-emulator:
+    needs: tiles
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lu-tiles
+          path: tiles
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.9
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: KVM für den Emulator freischalten
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Kachelpaket über HTTP bereitstellen (Emulator erreicht den Runner als 10.0.2.2)
+        run: |
+          nohup python3 -m http.server 8080 --directory tiles > http.log 2>&1 &
+          sleep 2 && curl -sI http://127.0.0.1:8080/lu.tar | head -1
+      - name: Integrationstest im Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          ram-size: 4096M
+          disable-animations: true
+          script: flutter test integration_test/on_device_routing_test.dart -d emulator-5554 --dart-define=TILES_URL=http://10.0.2.2:8080/lu.tar 2>&1 | tee test.log
+      - name: Ergebnis
+        if: always()
+        run: |
+          { echo "### Android-Emulator"; echo '```'; grep -o 'ONDEVICE .*' test.log || echo "keine Messwerte"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Streng: "0 tests passed, 1 failed" darf nicht als Erfolg zählen.
+          # Erfolg sieht so aus: "1 test passed." oder "All tests passed!".
+          grep -qE "All tests passed|(^|[^0-9])[1-9][0-9]* tests? passed" test.log \
+            && ! grep -qE "(^|[^0-9])[1-9][0-9]* failed|Some tests failed|Test failed" test.log
+
+  ios-simulator:
+    needs: tiles
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: lu-tiles
+          path: tiles
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.44.9
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: iOS-Build ohne Signatur (prüft Swift-Package und iOS 16.4)
+        run: flutter build ios --simulator --debug
+      - name: Simulator starten
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c "
+          import json, sys
+          d = json.load(sys.stdin)['devices']
+          print(next(x['udid'] for k, v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          # Warten, bis der Simulator ganz hochgefahren ist. Sonst läuft
+          # flutter test gelegentlich in "Connecting to the VM Service timed out".
+          xcrun simctl bootstatus "$UDID" -b
+      - name: Integrationstest im Simulator
+        # Bekanntes Problem auf den macOS-Runnern: flutter test findet die
+        # gestartete App manchmal nicht ("VM Service timed out" oder Hängen),
+        # bevor ein Test läuft. Darum höchstens 15 Minuten je Versuch und ein
+        # zweiter Versuch mit ausführlichem Log. Der Test selbst wird nicht
+        # wiederholt, wenn er gelaufen und durchgefallen ist.
+        run: |
+          run_test() {
+            perl -e 'alarm shift; exec @ARGV' 900 \
+              flutter test integration_test/on_device_routing_test.dart -d "$UDID" \
+                --dart-define=TILES_PATH="$GITHUB_WORKSPACE/tiles/lu.tar" "$@" 2>&1 | tee test.log
+          }
+          run_test || true
+          if ! grep -q "ONDEVICE route_ms" test.log; then
+            echo "::warning::Erster Versuch kam nicht bis zum Test, zweiter Versuch"
+            xcrun simctl shutdown "$UDID" || true
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+            run_test --verbose || true
+          fi
+      - name: Ergebnis
+        if: always()
+        run: |
+          { echo "### iOS-Simulator"; echo '```'; grep -o 'ONDEVICE .*' test.log || echo "keine Messwerte"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          # Streng: "0 tests passed, 1 failed" darf nicht als Erfolg zählen.
+          # Erfolg sieht so aus: "1 test passed." oder "All tests passed!".
+          grep -qE "All tests passed|(^|[^0-9])[1-9][0-9]* tests? passed" test.log \
+            && ! grep -qE "(^|[^0-9])[1-9][0-9]* failed|Some tests failed|Test failed" test.log

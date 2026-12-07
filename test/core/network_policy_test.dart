@@ -64,12 +64,15 @@ void main() {
       );
     });
 
-    test('App-Allowlist enthält Warn-, Routing- und Kachelserver', () {
+    test('App-Allowlist: Warnungen, Kacheln, Routing-Pakete – kein Routing-Server',
+        () {
       final hosts = NetworkPolicy.app().allowedHosts;
       expect(hosts, contains(NetworkPolicy.warningHost));
-      // Defaults ohne --dart-define: lokales Valhalla und OSM-Kacheln.
-      expect(hosts, contains('localhost'));
       expect(hosts, contains('tile.openstreetmap.org'));
+      expect(hosts, contains('github.com'));
+      // #17: Routen rechnet das Gerät, Start und Ziel gehen nirgends hin.
+      expect(hosts, isNot(contains('localhost')));
+      expect(hosts, hasLength(5));
     });
   });
 

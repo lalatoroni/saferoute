@@ -1,0 +1,18 @@
+name: saferoute_valhalla
+description: "iOS-Brücke zu valhalla-mobile für SafeRoute (On-Device-Routing, #17)."
+version: 0.1.0
+publish_to: 'none'
+
+environment:
+  sdk: ^3.11.4
+  flutter: '>=3.44.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  plugin:
+    platforms:
+      ios:
+        pluginClass: SaferouteValhallaPlugin

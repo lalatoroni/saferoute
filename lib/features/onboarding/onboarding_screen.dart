@@ -37,15 +37,18 @@ class OnboardingScreen extends StatelessWidget {
                         color: _textMain,
                       ),
                       const SizedBox(height: 28),
-                      // Ehrlich statt „kein Upload": Ohne On-Device-Routing
-                      // muss der Start den Routing-Server erreichen
-                      // (GUARDRAILS D3, D4; docs/privacy.md).
+                      // Routen rechnet das Gerät (#17); was trotzdem
+                      // rausgeht, steht hier (GUARDRAILS D3, D4;
+                      // docs/privacy.md).
                       const _Section(
                         title: 'Was dein Gerät verlässt — ohne Namen, '
                             'ohne Konto:',
                         items: [
-                          'Start und Ziel → an den Routing-Server',
+                          'Start und Ziel → nichts, die Route rechnet '
+                              'dein Gerät',
                           'Kartenausschnitt → an den Kachelserver',
+                          'Offline-Paket laden (nur auf deinen Wunsch) '
+                              '→ GitHub (ohne Standort)',
                           'Abruf der Warnungen → warnung.bund.de '
                               '(ohne Standort)',
                         ],

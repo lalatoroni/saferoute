@@ -38,9 +38,15 @@ dependencies:
   path_provider: ^2.1.3
   permission_handler: ^11.3.1
   latlong2: ^0.9.1
+  crypto: ^3.0.7
+  # iOS-Brücke zu valhalla-mobile (#17); Android: MainActivity.kt
+  saferoute_valhalla:
+    path: packages/saferoute_valhalla
 
 dev_dependencies:
   flutter_test:
+    sdk: flutter
+  integration_test:
     sdk: flutter
   mocktail: ^1.0.3
   flutter_lints: ^3.0.0

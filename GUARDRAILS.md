@@ -21,6 +21,8 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 | A7 | **Routenänderung nur still, aber nachvollziehbar.** „Route aktualisiert." als Einzeiler mit Zeitstempel, kein Modal. | Statuszeile zeigt Zeit der letzten Änderung | Widget-Test | ◐ |
 | A8 | **Kein Schweregrad-Bypass.** Nur `Severe`/`Extreme` sperren Straßen; niedrigere Stufen nur als Layer. | Zonen `Minor`/`Moderate` fehlen in `exclude_polygons` | Unit-Test | ◐ |
 | A9 | **Grenzübergang ist ein Vorschlag.** Nutzer kann das Ziel ändern; die App nennt, dass Grenzen geschlossen sein können, solange keine amtliche Quelle das bestätigt. Kein „sicher" in der Zielbeschreibung. | „Ziel ändern" im Routenpanel, Auswahl der 8 nächsten Übergänge mit Hinweistext | `destination_picker_test.dart`, `border_service_test.dart` | ☑ |
+| A10 | **Luftlinie ist kein Weg.** Mit dem Hauptstraßen-Paket beginnt die Route an der nächsten Hauptstraße. Den Weg dorthin zeigt die App nur als Richtung: gestrichelt, grau, mit Hinweis „Kein Weg – nur Richtung zur nächsten Hauptstraße“. | Luftlinie ab 50 m sichtbar, Muster ≠ durchgezogen, Hinweistext an der Linie | `first_mile_layer_test.dart`, `first_mile_test.dart` | ☑ |
+| A11 | **Einstieg nicht in einer Gefahrenzone.** Liegt der erste Hauptstraßenpunkt in einer aktiven `Severe`/`Extreme`-Zone, sucht die App deterministisch einen Einstieg außerhalb (Ringe 1, 2, 5 km). Gelingt das nicht oder kreuzt die Luftlinie eine solche Zone, warnt die App sichtbar. | Warntext in der Statuszeile, Linie orange | `first_mile_test.dart`, Gruppe „GUARDRAILS A11“ | ☑ |
 
 ## B. KI-Regeln (Gemma 4 E2B, on-device)
 
@@ -48,8 +50,8 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 | ID | Regel | Prüfbare Bedingung | Test / Nachweis | Status |
 |---|---|---|---|---|
 | D1 | **Kein Upload von Standortdaten, keine Telemetrie, keine Tracker-SDKs.** | `pubspec.lock` enthält keine Analytics-/Crash-/Ads-Pakete (Allowlist) | CI-Skript | ☐ |
-| D2 | **Netzwerkziele sind eine Allowlist**: `warnung.bund.de`, konfigurierter Valhalla-Host, konfigurierter Tile-Host (Modell-Download-Host folgt in Phase 2). Nur HTTPS, Klartext nur zu lokalen Dev-Servern; keine Weiterleitungen. | Alle Dio-Clients über `createSafeDio()` mit `AllowlistInterceptor` | `network_policy_test.dart` inkl. Architektur-Tests (kein `Dio(` am zentralen Client vorbei, jeder `TileLayer` mit eigenem `tileProvider`) | ☑ |
-| D3 | **Routing-Server ist ein Datenschutzpunkt.** Start/Ziel gehen an Valhalla. Betreiber benennen, kein Logging von Koordinaten. **Startposition wird bewusst nicht gerundet** (Entscheidung Dezember 2026: genaue, schnelle Evakuierung hat Vorrang). | `docs/privacy.md`; Onboarding nennt den Datenfluss; Server-Konfig ohne Access-Logs | `onboarding_screen_test.dart` | ◐ (Server-Betrieb offen; dauerhaft gelöst erst durch On-Device-Routing) |
+| D2 | **Netzwerkziele sind eine Allowlist**: `warnung.bund.de`, konfigurierter Valhalla-Host, konfigurierter Tile-Host, GitHub-Releases für Routing-Pakete (`github.com` und GitHubs Download-Hosts, #17; Modell-Download-Host folgt in Phase 2). Nur HTTPS, Klartext nur zu lokalen Dev-Servern; keine Weiterleitungen, außer beim Paket-Download zu ebenfalls gelisteten Hosts. | Alle Dio-Clients über `createSafeDio()` mit `AllowlistInterceptor` | `network_policy_test.dart`, `routing_package_test.dart` (Weiterleitung zu fremdem Host wird blockiert) inkl. Architektur-Tests (kein `Dio(` am zentralen Client vorbei, jeder `TileLayer` mit eigenem `tileProvider`) | ☑ |
+| D3 | **Start und Ziel bleiben auf dem Gerät.** Routen rechnet Valhalla auf dem Gerät (#17), es gibt keinen Routing-Server und keinen Rückfall dorthin. **Startposition wird bewusst nicht gerundet** (Entscheidung Dezember 2026: genaue, schnelle Evakuierung hat Vorrang). | `docs/privacy.md`; Onboarding nennt den Datenfluss; Allowlist ohne Routing-Server | `onboarding_screen_test.dart`, `network_policy_test.dart`, `routing_independence_test.dart` | ☑ |
 | D4 | **Tile-Anfragen verraten Position.** Offline-Korridor vorab laden; im Dokument benennen. | Hinweis im Onboarding und in `docs/privacy.md` | `onboarding_screen_test.dart` | ☑ |
 | D5 | **Nutzerprofil nur Opt-in, lokal verschlüsselt.** | Profil-Speicher nutzt verschlüsselten Speicher; Standard = leer | ☐ |
 | D6 | **Keine Logs mit Koordinaten.** Debug-Logs im Release deaktiviert. | Release-Build enthält keine `print`/`debugPrint` mit Position (Lint) | ☐ |
@@ -81,5 +83,5 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 ## Offene Entscheidungen für die Maintainer
 1. Schwellen aus A2 und A4 (6 h / 3 Quellen) mit dem Verhaltenstest bestätigen.
 2. ~~B1: KI-Scope Punkt 4~~ — gestrichen.
-3. D3: Wer betreibt den Routing-Server (oder On-Device-Routing vorziehen)? ~~Startposition verwischen~~ — nein.
+3. ~~D3: Wer betreibt den Routing-Server?~~ Erledigt: On-Device-Routing (#17), kein Server mehr. ~~Startposition verwischen~~ — nein.
 4. C2: Gate-Kriterien festlegen, bevor Phase 3 beginnt.
