@@ -11,6 +11,7 @@ Alle nennenswerten Änderungen an SafeRoute. Scope-Änderungen (GUARDRAILS E4) v
 - Onboarding und README versprachen „kein Upload" der Route, obwohl Start und Ziel an den Routing-Server gehen (#10)
 
 ### Neu
+- Routing-Server entfernt (#17, Schritt 5): Routen rechnet nur noch das Gerät, Start und Ziel verlassen es nie (D3 erledigt). Ohne Paket zeigt die App einen klaren Hinweis zum Einrichten. `VALHALLA_BASE_URL` entfällt
 - Offline-Routing auch auf iOS (#17, Schritt 2c): Brücke `packages/saferoute_valhalla` über Swift Package Manager. **iOS-Mindestversion jetzt 16.4** (Vorgabe von `valhalla-mobile`, Entscheidung des Maintainers 07.12.2026). Neuer Workflow prüft echtes Routen im Android-Emulator und iOS-Simulator
 - Optionale Detailpakete je Land (#17, Schritt 4): komplettes Straßennetz für DE, AT oder CH, nur nach Bestätigung mit Größenangabe, Fortsetzen nach Abbruch, löschbar; werden vor dem Basispaket gefragt
 - Erste Meile als Luftlinie (#17, Schritt 3, GUARDRAILS A10, A11): gestrichelte Richtung zur nächsten Hauptstraße mit Hinweis „Kein Weg“; Einstieg in einer Gefahrenzone wird umgangen oder sichtbar gewarnt

@@ -2,13 +2,13 @@ import 'package:dio/dio.dart';
 
 import '../data/tile_source.dart';
 import '../routing/routing_manifest.dart';
-import '../services/routing_service.dart';
 
 /// Host-Allowlist für alle Netzwerkzugriffe der App (GUARDRAILS D2).
 ///
 /// SafeRoute spricht nur mit wenigen, bekannten Servern: dem
-/// Warn-Aggregator des Bundes, dem konfigurierten Routing-Server, dem
-/// konfigurierten Kachelserver und GitHub-Releases für die Routing-Pakete. Alles andere wird blockiert, bevor eine
+/// Warn-Aggregator des Bundes, dem konfigurierten Kachelserver und
+/// GitHub-Releases für die Routing-Pakete. Routen rechnet das Gerät selbst
+/// (Issue #17): Es gibt keinen Routing-Server mehr. Alles andere wird blockiert, bevor eine
 /// Verbindung entsteht — so kann kein späteres Paket oder kein Tippfehler
 /// unbemerkt Standortdaten an einen fremden Host schicken.
 class NetworkPolicy {
@@ -31,11 +31,10 @@ class NetworkPolicy {
   NetworkPolicy(Set<String> hosts)
       : allowedHosts = hosts.map((h) => h.toLowerCase()).toSet();
 
-  /// Allowlist aus der Build-Konfiguration (`VALHALLA_BASE_URL`, `TILE_URL`,
+  /// Allowlist aus der Build-Konfiguration (`TILE_URL`,
   /// `ROUTING_MANIFEST_URL`).
   factory NetworkPolicy.app() => NetworkPolicy({
         warningHost,
-        hostOf(RoutingService.baseUrl),
         hostOf(TileSource.url),
         hostOf(defaultManifestUrl),
         ...releaseAssetHosts,

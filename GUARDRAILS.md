@@ -51,7 +51,7 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 |---|---|---|---|---|
 | D1 | **Kein Upload von Standortdaten, keine Telemetrie, keine Tracker-SDKs.** | `pubspec.lock` enthält keine Analytics-/Crash-/Ads-Pakete (Allowlist) | CI-Skript | ☐ |
 | D2 | **Netzwerkziele sind eine Allowlist**: `warnung.bund.de`, konfigurierter Valhalla-Host, konfigurierter Tile-Host, GitHub-Releases für Routing-Pakete (`github.com` und GitHubs Download-Hosts, #17; Modell-Download-Host folgt in Phase 2). Nur HTTPS, Klartext nur zu lokalen Dev-Servern; keine Weiterleitungen, außer beim Paket-Download zu ebenfalls gelisteten Hosts. | Alle Dio-Clients über `createSafeDio()` mit `AllowlistInterceptor` | `network_policy_test.dart`, `routing_package_test.dart` (Weiterleitung zu fremdem Host wird blockiert) inkl. Architektur-Tests (kein `Dio(` am zentralen Client vorbei, jeder `TileLayer` mit eigenem `tileProvider`) | ☑ |
-| D3 | **Routing-Server ist ein Datenschutzpunkt.** Start/Ziel gehen an Valhalla. Betreiber benennen, kein Logging von Koordinaten. **Startposition wird bewusst nicht gerundet** (Entscheidung Dezember 2026: genaue, schnelle Evakuierung hat Vorrang). | `docs/privacy.md`; Onboarding nennt den Datenfluss; Server-Konfig ohne Access-Logs | `onboarding_screen_test.dart` | ◐ (Server-Betrieb offen; dauerhaft gelöst erst durch On-Device-Routing) |
+| D3 | **Start und Ziel bleiben auf dem Gerät.** Routen rechnet Valhalla auf dem Gerät (#17), es gibt keinen Routing-Server und keinen Rückfall dorthin. **Startposition wird bewusst nicht gerundet** (Entscheidung Dezember 2026: genaue, schnelle Evakuierung hat Vorrang). | `docs/privacy.md`; Onboarding nennt den Datenfluss; Allowlist ohne Routing-Server | `onboarding_screen_test.dart`, `network_policy_test.dart`, `routing_independence_test.dart` | ☑ |
 | D4 | **Tile-Anfragen verraten Position.** Offline-Korridor vorab laden; im Dokument benennen. | Hinweis im Onboarding und in `docs/privacy.md` | `onboarding_screen_test.dart` | ☑ |
 | D5 | **Nutzerprofil nur Opt-in, lokal verschlüsselt.** | Profil-Speicher nutzt verschlüsselten Speicher; Standard = leer | ☐ |
 | D6 | **Keine Logs mit Koordinaten.** Debug-Logs im Release deaktiviert. | Release-Build enthält keine `print`/`debugPrint` mit Position (Lint) | ☐ |
@@ -83,5 +83,5 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 ## Offene Entscheidungen für die Maintainer
 1. Schwellen aus A2 und A4 (6 h / 3 Quellen) mit dem Verhaltenstest bestätigen.
 2. ~~B1: KI-Scope Punkt 4~~ — gestrichen.
-3. D3: Wer betreibt den Routing-Server (oder On-Device-Routing vorziehen)? ~~Startposition verwischen~~ — nein.
+3. ~~D3: Wer betreibt den Routing-Server?~~ Erledigt: On-Device-Routing (#17), kein Server mehr. ~~Startposition verwischen~~ — nein.
 4. C2: Gate-Kriterien festlegen, bevor Phase 3 beginnt.

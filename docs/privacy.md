@@ -1,28 +1,24 @@
 # SafeRoute – Welche Daten das Gerät verlassen
 
-Stand: 07.12.2026 (Phase 1, On-Device-Routing im Aufbau, #17). Gehört zu GUARDRAILS **D2–D4**.
+Stand: 07.12.2026 (Phase 1, Routen werden auf dem Gerät berechnet, #17). Gehört zu GUARDRAILS **D2–D4**.
 
-SafeRoute hat kein Konto, keine Telemetrie und keine Werbe- oder Analyse-SDKs (CI-Prüfung `tool/check_dependencies.py`). Netzwerkzugriffe sind nur zu einer festen Liste von Servern erlaubt (`lib/core/network/network_policy.dart`). Solange der Routing-Server noch als Rückfall dient, müssen trotzdem Daten das Gerät verlassen. Diese Seite sagt genau, welche.
+SafeRoute hat kein Konto, keine Telemetrie und keine Werbe- oder Analyse-SDKs (CI-Prüfung `tool/check_dependencies.py`). Netzwerkzugriffe sind nur zu einer festen Liste von Servern erlaubt (`lib/core/network/network_policy.dart`). Routen rechnet das Gerät selbst: **Start und Ziel verlassen es nie.** Ein paar Daten gehen trotzdem raus. Diese Seite sagt genau, welche.
 
 ## Datenflüsse
 
 | Empfänger | Wann | Was wird gesendet | Was der Betreiber daraus erfährt |
 |---|---|---|---|
 | `warnung.bund.de` (BBK) | App-Start, alle 15 Min. im Hintergrund (Android) | Abruf der Warnlisten aller 6 Feeds und der Polygone je Warnung. **Kein Standort.** Alle Nutzer laden dieselben Dateien. | IP-Adresse, Zeitpunkt, dass SafeRoute genutzt wird |
-| Routing-Server (`VALHALLA_BASE_URL`) | Routenberechnung, Zielwechsel | **Genaue GPS-Position (Start)**, Ziel-Grenzübergang, Polygone der schweren Gefahrenzonen | IP-Adresse + genauer Standort + gewählter Grenzübergang, also: wer wann wohin will |
 | GitHub (`github.com`, Weiterleitung zu `release-assets.githubusercontent.com` bzw. `objects.githubusercontent.com`) | Nur nach Tippen auf „Offline-Routing einrichten“: Paketliste beim Öffnen, Paket erst nach Tippen auf „Laden“ | Abruf von `manifest.json` und des Routing-Pakets. **Kein Standort.** Das Basispaket ist für alle Nutzer gleich. | IP-Adresse, Zeitpunkt, dass SafeRoute genutzt wird. Beim optionalen Detailpaket zusätzlich das gewählte Land |
 | Kachelserver (`TILE_URL`) | Betrachten der Karte; „Offline sichern" | Kachel-Koordinaten `z/x/y`, User-Agent `SafeRoute/1.0` | IP-Adresse + betrachteter Kartenausschnitt (bei Zoom 14 auf ca. 2 km genau); beim Offline-Sichern der ganze Routenkorridor |
 
-Mit installiertem Routing-Paket rechnet die App auf dem Gerät und fragt den Routing-Server nur noch, wenn das Paket keine Route findet. Der Routing-Server ist der **sensibelste Punkt** der App: Er sieht genau das, was SafeRoute sonst nie wissen will. Das war im Onboarding bisher falsch beschrieben („Deine Route (kein Upload)").
+Einen Routing-Server gibt es nicht mehr (#17). Ohne geladenes Routing-Paket zeigt die App keine Route und sagt, wie man das Paket lädt; sie fällt nie still auf einen Server zurück.
 
-## Was das für den Betrieb heißt (GUARDRAILS D3)
+## Start und Ziel (GUARDRAILS D3)
 
-Vor einem Release mit fremden Nutzern:
-
-1. **Betreiber benennen.** Wer den Routing-Server betreibt, steht in Datenschutzerklärung und App.
-2. **Keine Zugriffsprotokolle mit Koordinaten.** Reverse-Proxy (z. B. nginx/Caddy) ohne Access-Log oder nur mit gekürzter IP; Valhalla selbst nicht im Debug-Logging betreiben.
-3. **Nur HTTPS.** Erzwingt die App bereits (Klartext nur zu lokalen Entwicklungsservern).
-4. **Entschieden (Dezember 2026): Die Startposition wird nicht gerundet.** Im Notfall zählt eine genaue und schnelle Evakuierung; eine verschobene Startposition kann die erste Abbiegung falsch machen. Der Schutz liegt deshalb beim Betrieb des Servers (Punkte 1–3), langfristig beim On-Device-Routing (Phase 2), das gar nichts mehr sendet.
+- Valhalla läuft in der App (`valhalla-mobile`, Android und iOS). Startposition, Ziel und Gefahrenzonen bleiben auf dem Gerät.
+- Die Startposition wird nicht gerundet (Entscheidung Dezember 2026): Sie verlässt das Gerät ja nicht mehr.
+- Früher gingen Start und Ziel an einen Routing-Server. Dieser Weg ist entfernt, auch als Rückfall.
 
 ## Routing-Pakete (Issue #17)
 

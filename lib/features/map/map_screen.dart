@@ -11,7 +11,6 @@ import '../../core/services/border_service.dart';
 import '../../core/services/first_mile.dart';
 import '../../core/services/offline_map_service.dart';
 import '../../core/services/route_planner.dart';
-import '../../core/services/routing_service.dart';
 import '../../core/services/warning_service.dart';
 import '../../core/database/db_helper.dart';
 import '../../core/models/danger_zone.dart';
@@ -35,6 +34,11 @@ class MapScreen extends StatefulWidget {
 }
 
 class _MapScreenState extends State<MapScreen> {
+  /// Ohne Routing-Paket kann die App keine Route rechnen. Ehrlich sagen und
+  /// den Weg zum Laden zeigen, statt still nichts anzuzeigen.
+  static const noPackageText = 'Keine Route: Offline-Routing ist noch nicht '
+      'eingerichtet. Tippe auf „Einrichten“.';
+
   static const _teal = Color(0xFF00CFA8);
   static const _orange = Color(0xFFFF6B35);
   static const _bg = Color(0xFF0C0F18);
@@ -118,7 +122,7 @@ class _MapScreenState extends State<MapScreen> {
       final packages = await RoutingPackages.open();
       if (mounted) setState(() => _packages = packages);
     } catch (_) {
-      // Ohne Paketablage bleibt nur der Routing-Server.
+      // Ohne Paketablage gibt es keine Route; die App sagt das (siehe _routeTo).
     }
   }
 
@@ -203,12 +207,22 @@ class _MapScreenState extends State<MapScreen> {
           .where((z) => z.blocksRouting)
           .map((z) => z.polygon)
           .toList();
-      // Reihenfolge: Pakete auf dem Gerät zuerst (Start und Ziel bleiben
-      // auf dem Gerät), der Server nur, solange #17 nicht abgeschlossen ist.
-      final plan = await RoutePlanner([
-        ...?_packages?.engines,
-        RoutingService(),
-      ]).plan(
+      // Nur Pakete auf dem Gerät: Start und Ziel verlassen es nie (D3).
+      final engines = _packages?.engines ?? const [];
+      if (engines.isEmpty) {
+        if (!mounted) return;
+        setState(() {
+          _destination = border;
+          _route = null;
+          _engineLabel = null;
+          _firstMile = null;
+          _loading = false;
+          _statusText = noPackageText;
+          _statusIsWarning = true;
+        });
+        return;
+      }
+      final plan = await RoutePlanner(engines).plan(
         fromLon: pos.longitude,
         fromLat: pos.latitude,
         toLon: border.lon,

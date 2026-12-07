@@ -53,20 +53,13 @@ nutzlos, wenn sie gebraucht wird.
 **Voraussetzungen:**
 - Flutter SDK **3.44.9** (wie in der CI; ab 3.47 ist `package:flutter/material.dart` veraltet, Migration steht aus)
 - Xcode (iOS, **ab iOS 16.4** wegen `valhalla-mobile`) oder Android Studio (Android)
-- Valhalla-Routing-Endpunkt (lokal oder gehostet)
-
-**Lokale Valhalla-Instanz starten (Docker):**
-```bash
-docker run -p 8002:8002 ghcr.io/valhalla/valhalla:latest
-```
-
 **App starten:**
 ```bash
 flutter pub get
-flutter run --dart-define=VALHALLA_BASE_URL=http://localhost:8002
+flutter run
 ```
 
-Ohne `VALHALLA_BASE_URL` wird automatisch `http://localhost:8002` verwendet — das funktioniert nur auf Desktop/Simulator. Auf echten Geräten muss eine über **HTTPS** erreichbare Instanz gesetzt werden: Die App lässt Klartext-HTTP nur zu lokalen Entwicklungsservern zu (`localhost`, `127.0.0.1`, `10.0.2.2`). Für einen Release: Server ohne Zugriffsprotokolle mit Koordinaten betreiben ([`docs/privacy.md`](docs/privacy.md)).
+Routen rechnet die App auf dem Gerät. Beim ersten Start „Offline-Routing einrichten“ tippen und das Hauptstraßen-Paket laden; einen Routing-Server braucht es nicht.
 
 **Karten-Tiles:** Standardmäßig wird `tile.openstreetmap.org` verwendet. Das ist nur für Entwicklung und Experimente in Ordnung — die [OSM Tile Usage Policy](https://operations.osmfoundation.org/policies/tiles/) erlaubt keine produktive App-Nutzung. Für einen Release einen eigenen bzw. kommerziellen Tile-Server setzen:
 
@@ -137,8 +130,9 @@ Aktueller Stand: 172 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die C
 
 - Kein Konto, kein Nutzerprofil, keine Telemetrie, keine Werbe- oder Analyse-SDKs (CI-geprüft)
 - Warnlage, Standort und Karten-Cache werden nur auf dem Gerät gespeichert
-- Netzwerkzugriffe nur zu wenigen Servern (Allowlist): `warnung.bund.de` (ohne Standort), Routing-Server, Kachelserver, GitHub-Releases für Routing-Pakete (ohne Standort, nur nach Freigabe)
-- **Ehrlich:** Ohne Routing-Paket gehen Startposition und Ziel an den Routing-Server, und der Kachelserver sieht den betrachteten Kartenausschnitt. Details und Betriebsregeln: [`docs/privacy.md`](docs/privacy.md)
+- Netzwerkzugriffe nur zu wenigen Servern (Allowlist): `warnung.bund.de` (ohne Standort), Kachelserver, GitHub-Releases für Routing-Pakete (ohne Standort, nur nach Freigabe)
+- Start und Ziel bleiben auf dem Gerät: Valhalla rechnet die Route dort (#17)
+- **Ehrlich:** Der Kachelserver sieht den betrachteten Kartenausschnitt. Details und Betriebsregeln: [`docs/privacy.md`](docs/privacy.md)
 
 ---
 

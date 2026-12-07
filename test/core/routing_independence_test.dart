@@ -10,7 +10,6 @@ import 'package:flutter_test/flutter_test.dart';
 /// `lib/core/ai/` oder `lib/features/assistant/`.
 void main() {
   const decisionFiles = [
-    'lib/core/services/routing_service.dart',
     'lib/core/services/route_engine.dart',
     'lib/core/services/route_planner.dart',
     'lib/core/services/on_device_route_engine.dart',

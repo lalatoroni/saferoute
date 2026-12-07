@@ -1,12 +1,12 @@
 import '../models/route_result.dart';
 
-/// Eine Quelle für Routen: Routing-Server, Hauptstraßen-Paket auf dem Gerät
-/// oder Detailpaket (Issue #17).
+/// Eine Quelle für Routen: Hauptstraßen-Paket oder Detailpaket auf dem
+/// Gerät (Issue #17).
 ///
 /// Vertrag: `null`, wenn keine Route möglich ist (nicht erreichbar, kein
 /// Paket, keine Straße). Eine Engine wirft nie.
 abstract interface class RouteEngine {
-  /// Anzeigename, z. B. „Routing-Server“.
+  /// Anzeigename, z. B. „Offline-Routing Hauptstraßen“.
   String get label;
 
   /// [excludePolygons]: Gefahrenzonen als Ringe aus [lon, lat]-Paaren, die
