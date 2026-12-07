@@ -62,7 +62,8 @@ jobs:
                 {"name":"detail-ch","kind":"detail","countries":"CH","regions":"ch"}]'
             echo "publish=true" >> "$GITHUB_OUTPUT"
           fi
-          echo "matrix=$(echo "$M" | tr -d '\n ')" >> "$GITHUB_OUTPUT"
+          # jq statt tr: Leerzeichen in "regions" ("de at ch") müssen erhalten bleiben.
+          echo "matrix=$(echo "$M" | jq -c .)" >> "$GITHUB_OUTPUT"
           echo "tag=routing-$(date -u +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
 
   prepare:
