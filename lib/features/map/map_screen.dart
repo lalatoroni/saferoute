@@ -8,6 +8,7 @@ import '../../core/data/tile_source.dart';
 import '../../core/database/tile_cache_store.dart';
 import '../../core/routing/routing_packages.dart';
 import '../../core/services/border_service.dart';
+import '../../core/services/first_mile.dart';
 import '../../core/services/offline_map_service.dart';
 import '../../core/services/route_planner.dart';
 import '../../core/services/routing_service.dart';
@@ -20,6 +21,7 @@ import '../../core/models/warning_source.dart';
 import '../../core/data/dach_borders.dart';
 import 'widgets/compass_widget.dart';
 import 'widgets/destination_picker.dart';
+import 'widgets/first_mile_layer.dart';
 import 'widgets/offline_map_sheet.dart';
 import 'widgets/official_notice.dart';
 import 'widgets/routing_package_sheet.dart';
@@ -54,6 +56,9 @@ class _MapScreenState extends State<MapScreen> {
 
   /// Engine, die die angezeigte Route berechnet hat.
   String? _engineLabel;
+
+  /// Luftlinie zur nächsten Hauptstraße (A10, A11).
+  FirstMile? _firstMile;
 
   Position? _position;
   RouteResult? _route;
@@ -216,6 +221,7 @@ class _MapScreenState extends State<MapScreen> {
         _destination = border;
         _route = plan.route;
         _engineLabel = plan.engineLabel;
+        _firstMile = plan.firstMile;
         _loading = false;
         _statusText = plan.statusText;
         _statusIsWarning = plan.isWarning;
@@ -420,6 +426,7 @@ class _MapScreenState extends State<MapScreen> {
                   ),
                 ],
               ),
+            if (_firstMile != null) FirstMileLayer(firstMile: _firstMile!),
             if (_position != null)
               MarkerLayer(
                 markers: [

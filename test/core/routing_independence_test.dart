@@ -15,6 +15,8 @@ void main() {
     'lib/core/services/route_planner.dart',
     'lib/core/services/on_device_route_engine.dart',
     'lib/core/services/valhalla_protocol.dart',
+    'lib/core/services/first_mile.dart',
+    'lib/core/data/geo.dart',
     'lib/core/routing/routing_packages.dart',
     'lib/core/services/border_service.dart',
     'lib/core/services/warning_service.dart',

@@ -31,7 +31,7 @@
 
 - **Kein Offline-Paket für ganz DACH:** gesichert wird der Korridor um die berechnete Route (Zoom 8–14), nicht die gesamte Region — das wären mehrere GB
 - **Offline-Sichern nur mit eigenem Kachelserver:** gegen `tile.openstreetmap.org` ist es gesperrt, weil die OSM Tile Usage Policy Bulk-Downloads verbietet
-- **On-Device-Routing noch unvollständig** ([#17](https://github.com/lalatoroni/saferoute/issues/17)): nur Android, nur Hauptstraßen, erste Meile noch ohne eigene Darstellung. Ohne Paket oder wenn es keine Route findet, fragt die App weiterhin den Valhalla-Server, der Startposition und Ziel sieht
+- **On-Device-Routing noch unvollständig** ([#17](https://github.com/lalatoroni/saferoute/issues/17)): nur Android, nur Hauptstraßen; den Weg zur nächsten Hauptstraße zeigt die App nur als gestrichelte Richtung (A10). Ohne Paket oder wenn es keine Route findet, fragt die App weiterhin den Valhalla-Server, der Startposition und Ziel sieht
 - **Grenzübergänge lückenhaft für Österreich und die Schweiz** (z. B. fehlen Karawanken, Nickelsdorf, Reschenpass). Die meisten Zielpunkte liegen ~150 m vor der Grenze auf der Grenzstraße, 8 deutsche nur auf ca. 1,5 km genau. „Nächster“ heißt Luftlinie, nicht Fahrzeit.
 - **Kein Wissen über offene oder geschlossene Grenzen** — die App sagt das, statt „sicher“ zu versprechen
 
@@ -129,7 +129,7 @@ python3 tool/check_dependencies.py   # keine Tracking-/Analytics-/Werbe-SDKs
 python3 tool/check_licenses.py       # keine GPL/AGPL/LGPL (nach flutter pub get)
 ```
 
-Aktueller Stand: 155 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
+Aktueller Stand: 169 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
 
 ---
 

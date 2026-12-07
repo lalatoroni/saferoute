@@ -21,6 +21,8 @@ Status: ☐ offen · ◐ teilweise (Doku/Code vorhanden, Test fehlt) · ☑ erle
 | A7 | **Routenänderung nur still, aber nachvollziehbar.** „Route aktualisiert." als Einzeiler mit Zeitstempel, kein Modal. | Statuszeile zeigt Zeit der letzten Änderung | Widget-Test | ◐ |
 | A8 | **Kein Schweregrad-Bypass.** Nur `Severe`/`Extreme` sperren Straßen; niedrigere Stufen nur als Layer. | Zonen `Minor`/`Moderate` fehlen in `exclude_polygons` | Unit-Test | ◐ |
 | A9 | **Grenzübergang ist ein Vorschlag.** Nutzer kann das Ziel ändern; die App nennt, dass Grenzen geschlossen sein können, solange keine amtliche Quelle das bestätigt. Kein „sicher" in der Zielbeschreibung. | „Ziel ändern" im Routenpanel, Auswahl der 8 nächsten Übergänge mit Hinweistext | `destination_picker_test.dart`, `border_service_test.dart` | ☑ |
+| A10 | **Luftlinie ist kein Weg.** Mit dem Hauptstraßen-Paket beginnt die Route an der nächsten Hauptstraße. Den Weg dorthin zeigt die App nur als Richtung: gestrichelt, grau, mit Hinweis „Kein Weg – nur Richtung zur nächsten Hauptstraße“. | Luftlinie ab 50 m sichtbar, Muster ≠ durchgezogen, Hinweistext an der Linie | `first_mile_layer_test.dart`, `first_mile_test.dart` | ☑ |
+| A11 | **Einstieg nicht in einer Gefahrenzone.** Liegt der erste Hauptstraßenpunkt in einer aktiven `Severe`/`Extreme`-Zone, sucht die App deterministisch einen Einstieg außerhalb (Ringe 1, 2, 5 km). Gelingt das nicht oder kreuzt die Luftlinie eine solche Zone, warnt die App sichtbar. | Warntext in der Statuszeile, Linie orange | `first_mile_test.dart`, Gruppe „GUARDRAILS A11“ | ☑ |
 
 ## B. KI-Regeln (Gemma 4 E2B, on-device)
 

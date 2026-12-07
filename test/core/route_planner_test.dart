@@ -46,10 +46,12 @@ class _FakeEngine implements RouteEngine {
   }
 }
 
+// Zwischen Start und Ziel, aber nicht am Startpunkt: Ein Start in der Zone
+// ist ein eigener Fall (A11, Gruppe unten).
 final _zone = [
-  [8.0, 48.0],
-  [8.1, 48.0],
-  [8.1, 48.1],
+  [7.8, 47.8],
+  [7.9, 47.8],
+  [7.9, 47.9],
 ];
 
 Future<RoutePlan> _plan(List<RouteEngine> engines,

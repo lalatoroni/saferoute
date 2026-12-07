@@ -11,6 +11,7 @@ Alle nennenswerten Änderungen an SafeRoute. Scope-Änderungen (GUARDRAILS E4) v
 - Onboarding und README versprachen „kein Upload" der Route, obwohl Start und Ziel an den Routing-Server gehen (#10)
 
 ### Neu
+- Erste Meile als Luftlinie (#17, Schritt 3, GUARDRAILS A10, A11): gestrichelte Richtung zur nächsten Hauptstraße mit Hinweis „Kein Weg“; Einstieg in einer Gefahrenzone wird umgangen oder sichtbar gewarnt
 - Offline-Routing mit Hauptstraßen-Paket (#17, Schritt 2b): Laden erst nach Tippen, mit Größe, Stand und Datenschutzhinweis; SHA-256-Prüfung jeder Datei, Fortsetzen nach Abbruch, löschbar. Valhalla rechnet auf dem Gerät (Android), Start und Ziel bleiben dort. Der Routing-Server dient nur noch als Rückfall
 - Routing über austauschbare Engines (`RouteEngine`, `RoutePlanner`) als Grundlage für On-Device-Routing (#17); Statusmeldung zur Umfahrung jetzt getestet (A3)
 - Grenzübergänge aus Sicht von Österreich und der Schweiz (31), Land wird offline erkannt; Zielpunkte ~150 m vor der Grenze auf der Grenzstraße
