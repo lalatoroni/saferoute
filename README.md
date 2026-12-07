@@ -14,8 +14,8 @@
 
 - **Grenzübergänge:** 69 aus OpenStreetMap abgeleitete Übergänge: 38 von Deutschland in alle neun Nachbarländer, dazu 31 aus Österreich und der Schweiz hinaus. Die App erkennt offline, in welchem der drei Länder man ist, und schlägt den nächsten Übergang (Luftlinie) aus diesem Land vor.
 - **Ziel wählbar:** „Ziel ändern“ zeigt die acht nächsten Übergänge — mit dem Hinweis, dass Übergänge geschlossen oder überlastet sein können
-- Routing über Valhalla (Open Source) — **schwere Gefahrenzonen werden als `exclude_polygons` umfahren**; gelingt das nicht, warnt die App sichtbar
-- **Offline-Routing (Android, iOS ab 16.4):** Nach Freigabe lädt die App ein Hauptstraßen-Paket für DE/AT/CH (SHA-256-geprüft, Stand sichtbar) und rechnet die Route auf dem Gerät. Start und Ziel verlassen das Gerät dann nicht. Optional: Detailpaket je Land mit jeder Straße, nur nach Bestätigung
+- Routing über Valhalla (Open Source), **komplett auf dem Gerät** — **schwere Gefahrenzonen werden als `exclude_polygons` umfahren**; gelingt das nicht, warnt die App sichtbar
+- **Offline-Routing (Android, iOS ab 16.4):** Nach Freigabe lädt die App ein Hauptstraßen-Paket für DE/AT/CH (SHA-256-geprüft, Stand sichtbar) und rechnet die Route auf dem Gerät. Start und Ziel verlassen das Gerät nie, einen Routing-Server gibt es nicht. Optional: Detailpaket je Land mit jeder Straße, nur nach Bestätigung. Den Weg bis zur nächsten Hauptstraße zeigt die App als gestrichelte Richtung mit Hinweis „Kein Weg“ (A10, A11)
 - Gefahren-Overlay aus **sechs amtlichen Quellen** (`warnung.bund.de/api31`, BBK): MoWaS (das, was NINA anzeigt), KATWARN, BIWAPP, DWD, Länderübergreifendes Hochwasserportal, Polizeimeldungen
 - **Ehrliche Lageanzeige:**
   - Alter der Warndaten als Ampel: grün unter 30 Min., gelb bis 6 Std. (mit Uhrzeit), rot darüber oder ohne Daten
@@ -31,7 +31,9 @@
 
 - **Kein Offline-Paket für ganz DACH:** gesichert wird der Korridor um die berechnete Route (Zoom 8–14), nicht die gesamte Region — das wären mehrere GB
 - **Offline-Sichern nur mit eigenem Kachelserver:** gegen `tile.openstreetmap.org` ist es gesperrt, weil die OSM Tile Usage Policy Bulk-Downloads verbietet
-- **On-Device-Routing noch unvollständig** ([#17](https://github.com/lalatoroni/saferoute/issues/17)): nur Hauptstraßen (Detailpaket optional); den Weg zur nächsten Hauptstraße zeigt die App nur als gestrichelte Richtung (A10). Ohne Paket oder wenn es keine Route findet, fragt die App weiterhin den Valhalla-Server, der Startposition und Ziel sieht
+- **Ohne Routing-Paket keine Route:** Das Hauptstraßen-Paket muss einmal geladen werden (vorher, am besten im WLAN). Ohne Paket sagt die App das und zeigt, wo man es lädt
+- **Nur Hauptstraßen ohne Detailpaket:** die erste Meile ist nur eine Richtung, kein Weg (A10)
+- **On-Device-Routing nur in Simulator und Emulator getestet** (CI-Workflow `on-device-routing.yml`), noch nicht auf echten Geräten
 - **Grenzübergänge lückenhaft für Österreich und die Schweiz** (z. B. fehlen Karawanken, Nickelsdorf, Reschenpass). Die meisten Zielpunkte liegen ~150 m vor der Grenze auf der Grenzstraße, 8 deutsche nur auf ca. 1,5 km genau. „Nächster“ heißt Luftlinie, nicht Fahrzeit.
 - **Kein Wissen über offene oder geschlossene Grenzen** — die App sagt das, statt „sicher“ zu versprechen
 
@@ -85,11 +87,13 @@ lib/
 │   ├── database/      # SQLite: Warnungen + Kachelspeicher
 │   ├── models/        # DangerZone, RouteResult, WarningSource, SituationStatus
 │   ├── network/       # NetworkPolicy: Host-Allowlist, createSafeDio()
-│   └── services/      # Warnungen, Valhalla, Grenzen, Sync, Offline-Karte
+│   ├── routing/       # Routing-Pakete: Manifest, Download mit SHA-256, Ablage
+│   └── services/      # Warnungen, Routenplanung (Valhalla auf dem Gerät), erste Meile, Grenzen, Sync, Offline-Karte
 └── features/
     ├── onboarding/    # Vertrauensvertrag: was die App weiß, was das Gerät verlässt
     └── map/           # Karte, Lageanzeige, Zielauswahl, Kompass, Offline-Sheet
-tool/                  # CI-Prüfskripte: Abhängigkeiten (Tracking) und Lizenzen
+packages/saferoute_valhalla/  # iOS-Brücke zu valhalla-mobile (Android: MainActivity.kt)
+tool/                  # CI-Prüfskripte: Abhängigkeiten, Lizenzen, Routing-Manifest
 ```
 
 **Grundsätze im Code:** Entscheidungslogik (Datenalter, Quellenschwellen, Grenzwahl) liegt in reinen Dart-Klassen mit hereingereichter Uhr und ist vollständig getestet. Über Straßen entscheidet **kein Sprachmodell** — ein Architektur-Test verhindert, dass Routing- oder Warnlogik ein KI-Paket einbindet (GUARDRAILS B1).
@@ -97,7 +101,7 @@ tool/                  # CI-Prüfskripte: Abhängigkeiten (Tracking) und Lizenze
 | Schicht | Technologie |
 |---|---|
 | Karte | `flutter_map` + eigener Kachel-Cache (`CachedTileProvider`, SQLite-Blobs) |
-| Routing | `RoutePlanner` über austauschbare Engines: Valhalla auf dem Gerät (`valhalla-mobile`; Android über `MainActivity.kt`, iOS über `packages/saferoute_valhalla`), sonst Valhalla HTTP API; jeweils mit `exclude_polygons` für schwere Gefahrenzonen |
+| Routing | `RoutePlanner` über austauschbare Engines: Valhalla auf dem Gerät (`valhalla-mobile`; Android über `MainActivity.kt`, iOS über `packages/saferoute_valhalla`), Detailpaket vor Basispaket; mit `exclude_polygons` für schwere Gefahrenzonen. Pakete baut die CI monatlich aus OSM (`routing-packages.yml`) |
 | Netzwerk | Ein zentraler Client (`createSafeDio`) mit Host-Allowlist, nur HTTPS, keine Weiterleitungen |
 | Gefahren-Overlay | `warnung.bund.de/api31`: `{mowas,katwarn,biwapp,dwd,lhp,police}/mapData.json` + `warnings/{id}.geojson` |
 | Lokaler Cache | SQLite via `sqflite` (Voll-Austausch pro Sync — aufgehobene Warnungen verschwinden) |
@@ -122,7 +126,7 @@ python3 tool/check_dependencies.py   # keine Tracking-/Analytics-/Werbe-SDKs
 python3 tool/check_licenses.py       # keine GPL/AGPL/LGPL (nach flutter pub get)
 ```
 
-Aktueller Stand: 172 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
+Aktueller Stand: 173 Tests (Unit + Widget), dazu ein Integrationstest auf Android-Emulator und iOS-Simulator (`integration_test/`), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
 
 ---
 
@@ -140,7 +144,7 @@ Aktueller Stand: 172 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die C
 
 | Feature | Phase 1 | Phase 2 |
 |---|---|---|
-| Routing | Valhalla HTTP API | On-device (`valhalla-mobile`, Spike [#13](https://github.com/lalatoroni/saferoute/issues/13)) |
+| Routing | ✅ Auf dem Gerät (`valhalla-mobile`, [#17](https://github.com/lalatoroni/saferoute/issues/17)), Hauptstraßen + optionales Detailpaket | Test auf echten Geräten |
 | Offline-Tiles | ✅ Korridor um die Route (Zoom 8–14) | Vollständiger DACH-Download |
 | Amtliche Quellen | ✅ MoWaS, KATWARN, BIWAPP, DWD, Hochwasser, Polizei | GDACS (international) |
 | Background-Sync iOS | — | BGTaskScheduler |
