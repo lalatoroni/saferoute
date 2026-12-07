@@ -161,11 +161,12 @@ jobs:
         run: |
           cd /mnt/work
           rm -rf tiles in.osm.pbf
+          UNPACKED=$(stat -c %s pkg.tar)
           gzip -6 -c pkg.tar > "$NAME.tar.gz" && rm pkg.tar
           split -b "$PART_SIZE" -d -a 2 "$NAME.tar.gz" "$NAME.tar.gz.part"
           python3 "$GITHUB_WORKSPACE/tool/routing_manifest.py" fragment \
             "$NAME" "${{ matrix.pkg.kind }}" "${{ matrix.pkg.countries }}" "$OSM_DATE" \
-            "$NAME.tar.gz" "$NAME".tar.gz.part*
+            "$UNPACKED" "$NAME.tar.gz" "$NAME".tar.gz.part*
           mkdir -p frag && cp "$NAME.json" frag/
           {
             echo "### $NAME (OSM-Stand $OSM_DATE)"

@@ -5,7 +5,7 @@ Die App lädt nach Freigabe durch den Nutzer zuerst das Manifest und dann die
 dort genannten Dateien. Jede Datei wird per SHA-256 geprüft, bevor sie
 benutzt wird.
 
-  routing_manifest.py fragment <name> <art> <länder> <osm-datum> <tar.gz> <teile...>
+  routing_manifest.py fragment <name> <art> <länder> <osm-datum> <entpackt-bytes> <tar.gz> <teile...>
       -> schreibt <name>.json (ein Paket)
   routing_manifest.py merge <release-tag> <base-url> <valhalla-version> <fragment.json...>
       -> schreibt manifest.json auf stdout
@@ -37,7 +37,7 @@ def sha256(path):
     return h.hexdigest()
 
 
-def fragment(name, kind, countries, osm_date, archive, parts):
+def fragment(name, kind, countries, osm_date, unpacked_size, archive, parts):
     pkg = {
         'name': name,
         'kind': kind,
@@ -45,6 +45,8 @@ def fragment(name, kind, countries, osm_date, archive, parts):
         'osm_date': osm_date,
         'format': 'valhalla-tar+gzip',
         'size': os.path.getsize(archive),
+        # Größe der entpackten .tar auf dem Gerät, für die Anzeige vor dem Download.
+        'unpacked_size': int(unpacked_size),
         'sha256': sha256(archive),
         'parts': [
             {'file': os.path.basename(p), 'size': os.path.getsize(p), 'sha256': sha256(p)}
@@ -102,6 +104,8 @@ def check_package(p):
             e.append(f'{n}: {part.get("file")} größer als 2 GiB')
         if not re.match(r'^[0-9a-f]{64}$', str(part.get('sha256', ''))):
             e.append(f'{n}: {part.get("file")} ohne sha256')
+    if not isinstance(p.get('unpacked_size'), int) or p['unpacked_size'] <= 0:
+        e.append(f'{n}: unpacked_size fehlt')
     if parts and sum(x.get('size', 0) for x in parts) != p.get('size'):
         e.append(f'{n}: Teile ergeben nicht die Gesamtgröße')
     return e
@@ -135,8 +139,8 @@ def check_manifest(m, folder=None):
 
 
 def main(argv):
-    if len(argv) >= 8 and argv[1] == 'fragment':
-        fragment(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7:])
+    if len(argv) >= 9 and argv[1] == 'fragment':
+        fragment(argv[2], argv[3], argv[4], argv[5], argv[6], argv[7], argv[8:])
     elif len(argv) >= 6 and argv[1] == 'merge':
         merge(argv[2], argv[3], argv[4], argv[5:])
     elif len(argv) in (3, 4) and argv[1] == 'check':
