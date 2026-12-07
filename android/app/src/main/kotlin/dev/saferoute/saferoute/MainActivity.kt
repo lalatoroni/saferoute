@@ -3,6 +3,8 @@ package dev.saferoute.saferoute
 import android.os.Handler
 import android.os.Looper
 import com.valhalla.valhalla.Valhalla
+import com.valhalla.config.models.ServiceLimits
+import com.valhalla.config.models.ValhallaConfig
 import com.valhalla.valhalla.config.ValhallaConfigFactory
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -49,7 +51,7 @@ class MainActivity : FlutterActivity() {
                                 engines.remove(id)?.close()
                                 engines[id] = Valhalla(
                                     applicationContext,
-                                    ValhallaConfigFactory.usingTileExtract(tar),
+                                    withZoneLimits(ValhallaConfigFactory.usingTileExtract(tar)),
                                 )
                                 main.post { result.success(true) }
                             } catch (e: Throwable) {
@@ -93,5 +95,24 @@ class MainActivity : FlutterActivity() {
         }
         worker.shutdown()
         super.onDestroy()
+    }
+
+    /**
+     * Gefahrenzonen sind ganze Warngebiete (GUARDRAILS A3). Valhallas
+     * Vorgaben (10 km Umfang, 100 Eckpunkte für alle Zonen zusammen) würden
+     * fast jede echte Warnung ablehnen; die App könnte dann nur noch warnen,
+     * nie umfahren. Gleiche Werte wie auf iOS (SaferouteValhallaPlugin.swift).
+     */
+    private fun withZoneLimits(config: ValhallaConfig): ValhallaConfig =
+        config.copy(
+            serviceLimits = (config.serviceLimits ?: ServiceLimits()).copy(
+                maxExcludePolygonsLength = MAX_ZONE_PERIMETER_M,
+                maxExcludePolygonsVertices = MAX_ZONE_VERTICES,
+            ),
+        )
+
+    companion object {
+        const val MAX_ZONE_PERIMETER_M = 2_000_000
+        const val MAX_ZONE_VERTICES = 10_000
     }
 }

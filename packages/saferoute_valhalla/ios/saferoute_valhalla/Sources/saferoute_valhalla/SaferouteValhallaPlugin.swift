@@ -44,7 +44,15 @@ public class SaferouteValhallaPlugin: NSObject, FlutterPlugin {
       worker.async {
         do {
           self.engines.removeValue(forKey: id)?.close()
-          let config = try ValhallaConfig(tileExtractTar: URL(fileURLWithPath: tar))
+          var config = try ValhallaConfig(tileExtractTar: URL(fileURLWithPath: tar))
+          // Gefahrenzonen sind ganze Warngebiete (GUARDRAILS A3). Valhallas
+          // Vorgaben (10 km Umfang, 100 Eckpunkte für alle Zonen zusammen)
+          // würden fast jede echte Warnung ablehnen. Gleiche Werte wie in
+          // MainActivity.kt.
+          var limits = config.serviceLimits ?? ServiceLimits()
+          limits.maxExcludePolygonsLength = 2_000_000
+          limits.maxExcludePolygonsVertices = 10_000
+          config.serviceLimits = limits
           // Eigene Konfigdatei je Paket, damit sich Basis- und Detailpaket
           // nicht gegenseitig überschreiben.
           self.engines[id] = try Valhalla(config, configName: "valhalla-\(id).json")

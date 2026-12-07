@@ -102,7 +102,8 @@ jobs:
         if: always()
         run: |
           { echo "### Android-Emulator"; echo '```'; grep -o 'ONDEVICE .*' test.log || echo "keine Messwerte"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          grep -qE "tests? passed|All tests passed" test.log && ! grep -q "Some tests failed" test.log
+          # Streng: "0 tests passed, 1 failed" darf nicht als Erfolg zählen.
+          grep -q "All tests passed" test.log && ! grep -qE "[0-9]+ failed|Some tests failed|Test failed" test.log
 
   ios-simulator:
     needs: tiles
@@ -132,10 +133,12 @@ jobs:
           xcrun simctl boot "$UDID"
       - name: Integrationstest im Simulator
         run: |
+          set -o pipefail
           flutter test integration_test/on_device_routing_test.dart -d "$UDID" \
             --dart-define=TILES_PATH="$GITHUB_WORKSPACE/tiles/lu.tar" 2>&1 | tee test.log
       - name: Ergebnis
         if: always()
         run: |
           { echo "### iOS-Simulator"; echo '```'; grep -o 'ONDEVICE .*' test.log || echo "keine Messwerte"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
-          grep -qE "tests? passed|All tests passed" test.log && ! grep -q "Some tests failed" test.log
+          # Streng: "0 tests passed, 1 failed" darf nicht als Erfolg zählen.
+          grep -q "All tests passed" test.log && ! grep -qE "[0-9]+ failed|Some tests failed|Test failed" test.log
