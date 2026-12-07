@@ -51,7 +51,7 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [ ] On-Device-Routing umsetzen ([#17](https://github.com/lalatoroni/saferoute/issues/17), Merge frühestens 13.12.2026):
   - [x] 1. Routing-Schnittstelle `RouteEngine` + `RoutePlanner` (Engines in Reihenfolge, Umfahrung vor Bequemlichkeit, A3 testbar)
   - [ ] 2. Hauptstraßen-Basispaket: Download, Prüfsumme, Valhalla auf dem Gerät
-    - [ ] 2a. Pakete per CI bauen und veröffentlichen (PR #20)
+    - [x] 2a. Pakete per CI bauen und als GitHub-Release veröffentlichen (`routing-packages.yml`, monatlich; PR #20)
     - [x] 2b. App: Manifest, Download mit Freigabe, SHA-256, Fortsetzen, Engine auf dem Gerät (Android)
     - [x] 2c. iOS-Brücke für `valhalla-mobile` (iOS ab 16.4, Entscheidung 07.12.2026)
     - [x] 5. Routing-Server entfernen, sobald Android und iOS auf dem Gerät routen (Entscheidung 07.12.2026: erst nach 2c)

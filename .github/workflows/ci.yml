@@ -8,22 +8,60 @@ on:
 permissions:
   contents: read
 
+# Neuer Push auf denselben PR bricht den alten Lauf ab.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # Der Job "check" ist Pflicht für den Merge und muss daher immer laufen.
+      # Ändert ein PR nur Doku, werden die teuren Schritte übersprungen.
+      # Der Android-Build läuft nur, wenn sich Abhängigkeiten oder android/ ändern.
+      - name: Was hat sich geändert?
+        id: changes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if files=$(git diff --name-only "$BASE" HEAD 2>/dev/null) && [ -n "$files" ]; then
+            echo "$files"
+          else
+            echo "Vergleich nicht möglich – alles prüfen."
+            files="ALLES"
+          fi
+          code=false; android=false
+          while read -r f; do
+            case "$f" in
+              *.md|docs/*|LICENSE|.github/ISSUE_TEMPLATE/*) ;;
+              *) code=true ;;
+            esac
+            case "$f" in
+              ALLES|pubspec.yaml|pubspec.lock|android/*) android=true ;;
+            esac
+          done <<< "$files"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "android=$android" >> "$GITHUB_OUTPUT"
+          echo "Code prüfen: $code · Android bauen: $android"
 
       - name: Datenschutz-Check der Abhängigkeiten (GUARDRAILS D1)
+        if: steps.changes.outputs.code == 'true'
         run: python3 tool/check_dependencies.py
 
       - uses: actions/setup-java@v4
+        if: steps.changes.outputs.code == 'true'
         with:
           distribution: temurin
           java-version: "17"
 
       - uses: subosito/flutter-action@v2
+        if: steps.changes.outputs.code == 'true'
         with:
           # Fest gepinnt: ab 3.47 ist package:flutter/material.dart deprecated
           # (Umzug nach package:material_ui). Migration ist eine eigene Aufgabe.
@@ -31,9 +69,12 @@ jobs:
           channel: stable
           cache: true
 
-      - run: flutter --version
-      - run: flutter pub get
+      - if: steps.changes.outputs.code == 'true'
+        run: flutter --version
+      - if: steps.changes.outputs.code == 'true'
+        run: flutter pub get
       - name: pubspec.lock aktuell?
+        if: steps.changes.outputs.code == 'true'
         run: |
           if ! git diff --exit-code --stat pubspec.lock; then
             echo "::error::pubspec.lock passt nicht zu pubspec.yaml – aktualisierte Datei liegt als Artefakt 'pubspec-lock' bereit."
@@ -45,10 +86,14 @@ jobs:
           name: pubspec-lock
           path: pubspec.lock
       - name: Lizenzprüfung der Abhängigkeiten (GUARDRAILS E7)
+        if: steps.changes.outputs.code == 'true'
         run: python3 tool/check_licenses.py
       - name: Analyse (GUARDRAILS E1)
+        if: steps.changes.outputs.code == 'true'
         run: flutter analyze
       - name: Tests (GUARDRAILS E1)
+        if: steps.changes.outputs.code == 'true'
         run: flutter test
       - name: Android-Build (die App muss sich bauen lassen)
+        if: steps.changes.outputs.android == 'true'
         run: flutter build apk --debug
