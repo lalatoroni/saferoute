@@ -141,11 +141,12 @@ jobs:
           done
 
       - name: Länder zusammenführen
+        # Ziel heißt bewusst nicht "xx.osm.pbf": sonst träfe das rm unten auch die Ausgabe.
         run: |
           cd /mnt/work
           n=$(ls ??.osm.pbf | wc -l)
-          if [ "$n" -gt 1 ]; then osmium merge ??.osm.pbf -o in.osm.pbf && rm ??.osm.pbf; else mv ??.osm.pbf in.osm.pbf; fi
-          du -h in.osm.pbf
+          if [ "$n" -gt 1 ]; then osmium merge ??.osm.pbf -o input.osm.pbf && rm ??.osm.pbf; else mv ??.osm.pbf input.osm.pbf; fi
+          du -h input.osm.pbf
 
       - name: Valhalla-Kacheln bauen
         run: |
@@ -153,14 +154,14 @@ jobs:
             set -e
             cd /data
             valhalla_build_config --mjolnir-tile-dir /data/tiles --mjolnir-tile-extract /data/pkg.tar --mjolnir-concurrency 4 > valhalla.json
-            valhalla_build_tiles -c valhalla.json in.osm.pbf
+            valhalla_build_tiles -c valhalla.json input.osm.pbf
             valhalla_build_extract -c valhalla.json -v
             chmod -R a+rwX /data'
 
       - name: Packen, teilen, Manifest-Fragment
         run: |
           cd /mnt/work
-          rm -rf tiles in.osm.pbf
+          rm -rf tiles input.osm.pbf
           UNPACKED=$(stat -c %s pkg.tar)
           gzip -6 -c pkg.tar > "$NAME.tar.gz" && rm pkg.tar
           split -b "$PART_SIZE" -d -a 2 "$NAME.tar.gz" "$NAME.tar.gz.part"
