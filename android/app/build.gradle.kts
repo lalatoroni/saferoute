@@ -24,7 +24,8 @@ android {
         applicationId = "dev.saferoute.saferoute"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = flutter.minSdkVersion
+        // valhalla-mobile braucht mindestens API 24 (Spike #13).
+        minSdk = maxOf(flutter.minSdkVersion, 24)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -41,4 +42,15 @@ android {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // On-Device-Routing (#17): Valhalla auf dem Gerät, MIT-Lizenz.
+    // https://github.com/Rallista/valhalla-mobile
+    // Kachelformat muss zu appValhallaVersion (Valhalla 3.9.2) passen.
+    implementation("io.github.rallista:valhalla-mobile:0.6.6")
+    // valhalla-mobile zieht die Konfig-/Modellklassen nur als runtime-Abhängigkeit
+    // mit; MainActivity braucht ValhallaConfigFactory aber zur Compile-Zeit.
+    implementation("io.github.rallista:valhalla-models-config:0.6.0")
+    implementation("io.github.rallista:valhalla-models:0.6.0")
 }

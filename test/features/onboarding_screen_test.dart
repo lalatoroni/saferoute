@@ -21,6 +21,7 @@ void main() {
     await tester.pumpWidget(
       const MaterialApp(home: OnboardingScreen()),
     );
+    await tester.ensureVisible(find.text('Ich bin dabei'));
     await tester.tap(find.text('Ich bin dabei'));
     // Einen Frame pumpen damit die Navigation startet
     await tester.pump();

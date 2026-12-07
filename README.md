@@ -15,6 +15,7 @@
 - **Grenzübergänge:** 69 aus OpenStreetMap abgeleitete Übergänge: 38 von Deutschland in alle neun Nachbarländer, dazu 31 aus Österreich und der Schweiz hinaus. Die App erkennt offline, in welchem der drei Länder man ist, und schlägt den nächsten Übergang (Luftlinie) aus diesem Land vor.
 - **Ziel wählbar:** „Ziel ändern“ zeigt die acht nächsten Übergänge — mit dem Hinweis, dass Übergänge geschlossen oder überlastet sein können
 - Routing über Valhalla (Open Source) — **schwere Gefahrenzonen werden als `exclude_polygons` umfahren**; gelingt das nicht, warnt die App sichtbar
+- **Offline-Routing (Android):** Nach Freigabe lädt die App ein Hauptstraßen-Paket für DE/AT/CH (SHA-256-geprüft, Stand sichtbar) und rechnet die Route auf dem Gerät. Start und Ziel verlassen das Gerät dann nicht
 - Gefahren-Overlay aus **sechs amtlichen Quellen** (`warnung.bund.de/api31`, BBK): MoWaS (das, was NINA anzeigt), KATWARN, BIWAPP, DWD, Länderübergreifendes Hochwasserportal, Polizeimeldungen
 - **Ehrliche Lageanzeige:**
   - Alter der Warndaten als Ampel: grün unter 30 Min., gelb bis 6 Std. (mit Uhrzeit), rot darüber oder ohne Daten
@@ -30,7 +31,7 @@
 
 - **Kein Offline-Paket für ganz DACH:** gesichert wird der Korridor um die berechnete Route (Zoom 8–14), nicht die gesamte Region — das wären mehrere GB
 - **Offline-Sichern nur mit eigenem Kachelserver:** gegen `tile.openstreetmap.org` ist es gesperrt, weil die OSM Tile Usage Policy Bulk-Downloads verbietet
-- **Kein On-Device-Routing:** braucht einen erreichbaren Valhalla-Server, der Startposition und Ziel sieht (Machbarkeit geprüft in [#13](https://github.com/lalatoroni/saferoute/issues/13), Umsetzung in [#17](https://github.com/lalatoroni/saferoute/issues/17))
+- **On-Device-Routing noch unvollständig** ([#17](https://github.com/lalatoroni/saferoute/issues/17)): nur Android, nur Hauptstraßen, erste Meile noch ohne eigene Darstellung. Ohne Paket oder wenn es keine Route findet, fragt die App weiterhin den Valhalla-Server, der Startposition und Ziel sieht
 - **Grenzübergänge lückenhaft für Österreich und die Schweiz** (z. B. fehlen Karawanken, Nickelsdorf, Reschenpass). Die meisten Zielpunkte liegen ~150 m vor der Grenze auf der Grenzstraße, 8 deutsche nur auf ca. 1,5 km genau. „Nächster“ heißt Luftlinie, nicht Fahrzeit.
 - **Kein Wissen über offene oder geschlossene Grenzen** — die App sagt das, statt „sicher“ zu versprechen
 
@@ -103,7 +104,7 @@ tool/                  # CI-Prüfskripte: Abhängigkeiten (Tracking) und Lizenze
 | Schicht | Technologie |
 |---|---|
 | Karte | `flutter_map` + eigener Kachel-Cache (`CachedTileProvider`, SQLite-Blobs) |
-| Routing | Valhalla HTTP API inkl. `exclude_polygons` für schwere Gefahrenzonen |
+| Routing | `RoutePlanner` über austauschbare Engines: Valhalla auf dem Gerät (`valhalla-mobile`, Android), sonst Valhalla HTTP API; jeweils mit `exclude_polygons` für schwere Gefahrenzonen |
 | Netzwerk | Ein zentraler Client (`createSafeDio`) mit Host-Allowlist, nur HTTPS, keine Weiterleitungen |
 | Gefahren-Overlay | `warnung.bund.de/api31`: `{mowas,katwarn,biwapp,dwd,lhp,police}/mapData.json` + `warnings/{id}.geojson` |
 | Lokaler Cache | SQLite via `sqflite` (Voll-Austausch pro Sync — aufgehobene Warnungen verschwinden) |
@@ -128,7 +129,7 @@ python3 tool/check_dependencies.py   # keine Tracking-/Analytics-/Werbe-SDKs
 python3 tool/check_licenses.py       # keine GPL/AGPL/LGPL (nach flutter pub get)
 ```
 
-Aktueller Stand: 121 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
+Aktueller Stand: 155 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
 
 ---
 
@@ -136,8 +137,8 @@ Aktueller Stand: 121 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die C
 
 - Kein Konto, kein Nutzerprofil, keine Telemetrie, keine Werbe- oder Analyse-SDKs (CI-geprüft)
 - Warnlage, Standort und Karten-Cache werden nur auf dem Gerät gespeichert
-- Netzwerkzugriffe nur zu drei Servern (Allowlist): `warnung.bund.de` (ohne Standort), Routing-Server, Kachelserver
-- **Ehrlich:** Zur Routenberechnung gehen Startposition und Ziel an den Routing-Server, und der Kachelserver sieht den betrachteten Kartenausschnitt. Details und Betriebsregeln: [`docs/privacy.md`](docs/privacy.md)
+- Netzwerkzugriffe nur zu wenigen Servern (Allowlist): `warnung.bund.de` (ohne Standort), Routing-Server, Kachelserver, GitHub-Releases für Routing-Pakete (ohne Standort, nur nach Freigabe)
+- **Ehrlich:** Ohne Routing-Paket gehen Startposition und Ziel an den Routing-Server, und der Kachelserver sieht den betrachteten Kartenausschnitt. Details und Betriebsregeln: [`docs/privacy.md`](docs/privacy.md)
 
 ---
 

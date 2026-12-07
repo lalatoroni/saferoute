@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:geolocator/geolocator.dart';
 import '../../core/data/tile_source.dart';
 import '../../core/database/tile_cache_store.dart';
+import '../../core/routing/routing_packages.dart';
 import '../../core/services/border_service.dart';
 import '../../core/services/offline_map_service.dart';
 import '../../core/services/route_planner.dart';
@@ -21,6 +22,7 @@ import 'widgets/compass_widget.dart';
 import 'widgets/destination_picker.dart';
 import 'widgets/offline_map_sheet.dart';
 import 'widgets/official_notice.dart';
+import 'widgets/routing_package_sheet.dart';
 import 'widgets/situation_status_view.dart';
 
 class MapScreen extends StatefulWidget {
@@ -46,6 +48,12 @@ class _MapScreenState extends State<MapScreen> {
   // eigenen HTTP-Client an der Host-Allowlist vorbei (GUARDRAILS D2).
   CachedTileProvider _tileProvider = CachedTileProvider();
   bool _tileStoreReady = false;
+
+  /// Offline-Routing-Pakete (#17); `null`, solange die Ablage nicht offen ist.
+  RoutingPackages? _packages;
+
+  /// Engine, die die angezeigte Route berechnet hat.
+  String? _engineLabel;
 
   Position? _position;
   RouteResult? _route;
@@ -81,6 +89,7 @@ class _MapScreenState extends State<MapScreen> {
 
   Future<void> _init() async {
     await _openTileStore();
+    await _openRoutingPackages();
     final zones = await _loadDangerZones();
     await _locateAndRoute(zones);
   }
@@ -96,6 +105,15 @@ class _MapScreenState extends State<MapScreen> {
       }
     } catch (_) {
       // Ohne Kachelspeicher läuft die Karte weiter — nur eben online.
+    }
+  }
+
+  Future<void> _openRoutingPackages() async {
+    try {
+      final packages = await RoutingPackages.open();
+      if (mounted) setState(() => _packages = packages);
+    } catch (_) {
+      // Ohne Paketablage bleibt nur der Routing-Server.
     }
   }
 
@@ -180,9 +198,12 @@ class _MapScreenState extends State<MapScreen> {
           .where((z) => z.blocksRouting)
           .map((z) => z.polygon)
           .toList();
-      // Reihenfolge der Engines: heute nur der Server; Basis- und
-      // Detailpaket kommen mit #17 davor.
-      final plan = await RoutePlanner([RoutingService()]).plan(
+      // Reihenfolge: Pakete auf dem Gerät zuerst (Start und Ziel bleiben
+      // auf dem Gerät), der Server nur, solange #17 nicht abgeschlossen ist.
+      final plan = await RoutePlanner([
+        ...?_packages?.engines,
+        RoutingService(),
+      ]).plan(
         fromLon: pos.longitude,
         fromLat: pos.latitude,
         toLon: border.lon,
@@ -194,6 +215,7 @@ class _MapScreenState extends State<MapScreen> {
       setState(() {
         _destination = border;
         _route = plan.route;
+        _engineLabel = plan.engineLabel;
         _loading = false;
         _statusText = plan.statusText;
         _statusIsWarning = plan.isWarning;
@@ -229,6 +251,43 @@ class _MapScreenState extends State<MapScreen> {
       _statusIsWarning = false;
     });
     await _routeTo(pos, chosen, _dangerZones);
+  }
+
+  Future<void> _openRoutingSheet() async {
+    final packages = _packages;
+    if (packages == null) return;
+    final before = packages.basis?.sha256;
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: _bg2,
+      isScrollControlled: true,
+      builder: (_) => RoutingPackageSheet(packages: packages),
+    );
+    await packages.refresh();
+    if (!mounted) return;
+    setState(() {});
+    // Neues oder gelöschtes Paket: Route neu berechnen.
+    final pos = _position;
+    final dest = _destination;
+    if (packages.basis?.sha256 != before && pos != null && dest != null) {
+      setState(() {
+        _loading = true;
+        _statusText = 'Berechne Route …';
+        _statusIsWarning = false;
+      });
+      await _routeTo(pos, dest, _dangerZones);
+    }
+  }
+
+  /// Ob und mit welchem Stand offline geroutet wird; das Paket kennt keine
+  /// Sperrungen nach seinem Stand.
+  String get _routingSourceText {
+    final basis = _packages?.basis;
+    final pkg = basis == null
+        ? 'Offline-Routing nicht eingerichtet'
+        : 'Offline-Paket Stand ${formatDate(basis.osmDate)}';
+    final engine = _engineLabel;
+    return engine == null ? pkg : '$pkg · berechnet mit: $engine';
   }
 
   /// Bewertung von Datenalter und Quellenlage (GUARDRAILS A2, A4).
@@ -486,6 +545,27 @@ class _MapScreenState extends State<MapScreen> {
                         ),
                         child: const Text('Offline sichern',
                             style: TextStyle(fontSize: 13)),
+                      ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(_routingSourceText,
+                          style:
+                              const TextStyle(color: _textDim, fontSize: 12)),
+                    ),
+                    if (_packages != null)
+                      TextButton(
+                        onPressed: _openRoutingSheet,
+                        style: TextButton.styleFrom(
+                          foregroundColor: _teal,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          minimumSize: const Size(0, 36),
+                        ),
+                        child: Text(
+                            _packages!.basis == null ? 'Einrichten' : 'Verwalten',
+                            style: const TextStyle(fontSize: 13)),
                       ),
                   ],
                 ),

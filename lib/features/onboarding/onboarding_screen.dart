@@ -44,8 +44,11 @@ class OnboardingScreen extends StatelessWidget {
                         title: 'Was dein Gerät verlässt — ohne Namen, '
                             'ohne Konto:',
                         items: [
-                          'Start und Ziel → an den Routing-Server',
+                          'Start und Ziel → an den Routing-Server, '
+                              'solange kein Offline-Paket geladen ist',
                           'Kartenausschnitt → an den Kachelserver',
+                          'Offline-Paket laden (nur auf deinen Wunsch) '
+                              '→ GitHub (ohne Standort)',
                           'Abruf der Warnungen → warnung.bund.de '
                               '(ohne Standort)',
                         ],
