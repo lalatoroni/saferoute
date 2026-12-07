@@ -103,7 +103,9 @@ jobs:
         run: |
           { echo "### Android-Emulator"; echo '```'; grep -o 'ONDEVICE .*' test.log || echo "keine Messwerte"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           # Streng: "0 tests passed, 1 failed" darf nicht als Erfolg zählen.
-          grep -q "All tests passed" test.log && ! grep -qE "[0-9]+ failed|Some tests failed|Test failed" test.log
+          # Erfolg sieht so aus: "1 test passed." oder "All tests passed!".
+          grep -qE "All tests passed|(^|[^0-9])[1-9][0-9]* tests? passed" test.log \
+            && ! grep -qE "(^|[^0-9])[1-9][0-9]* failed|Some tests failed|Test failed" test.log
 
   ios-simulator:
     needs: tiles
@@ -141,4 +143,6 @@ jobs:
         run: |
           { echo "### iOS-Simulator"; echo '```'; grep -o 'ONDEVICE .*' test.log || echo "keine Messwerte"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           # Streng: "0 tests passed, 1 failed" darf nicht als Erfolg zählen.
-          grep -q "All tests passed" test.log && ! grep -qE "[0-9]+ failed|Some tests failed|Test failed" test.log
+          # Erfolg sieht so aus: "1 test passed." oder "All tests passed!".
+          grep -qE "All tests passed|(^|[^0-9])[1-9][0-9]* tests? passed" test.log \
+            && ! grep -qE "(^|[^0-9])[1-9][0-9]* failed|Some tests failed|Test failed" test.log
