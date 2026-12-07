@@ -262,7 +262,9 @@ class _MapScreenState extends State<MapScreen> {
   Future<void> _openRoutingSheet() async {
     final packages = _packages;
     if (packages == null) return;
-    final before = packages.basis?.sha256;
+    String fingerprint() =>
+        packages.installed.map((p) => '${p.name}:${p.sha256}').join(',');
+    final before = fingerprint();
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: _bg2,
@@ -275,7 +277,7 @@ class _MapScreenState extends State<MapScreen> {
     // Neues oder gelöschtes Paket: Route neu berechnen.
     final pos = _position;
     final dest = _destination;
-    if (packages.basis?.sha256 != before && pos != null && dest != null) {
+    if (fingerprint() != before && pos != null && dest != null) {
       setState(() {
         _loading = true;
         _statusText = 'Berechne Route …';
@@ -288,10 +290,11 @@ class _MapScreenState extends State<MapScreen> {
   /// Ob und mit welchem Stand offline geroutet wird; das Paket kennt keine
   /// Sperrungen nach seinem Stand.
   String get _routingSourceText {
-    final basis = _packages?.basis;
-    final pkg = basis == null
+    final installed = _packages?.installed ?? const [];
+    // Ältester Stand zählt: So alt ist das Wissen über die Straßen höchstens.
+    final pkg = installed.isEmpty
         ? 'Offline-Routing nicht eingerichtet'
-        : 'Offline-Paket Stand ${formatDate(basis.osmDate)}';
+        : 'Offline-Paket Stand ${formatDate(installed.map((p) => p.osmDate).reduce((a, b) => a.isBefore(b) ? a : b))}';
     final engine = _engineLabel;
     return engine == null ? pkg : '$pkg · berechnet mit: $engine';
   }
@@ -571,7 +574,7 @@ class _MapScreenState extends State<MapScreen> {
                           minimumSize: const Size(0, 36),
                         ),
                         child: Text(
-                            _packages!.basis == null ? 'Einrichten' : 'Verwalten',
+                            _packages!.installed.isEmpty ? 'Einrichten' : 'Verwalten',
                             style: const TextStyle(fontSize: 13)),
                       ),
                   ],

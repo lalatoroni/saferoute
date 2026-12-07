@@ -42,7 +42,10 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
   InstallProgress? _progress;
   CancelToken? _cancel;
   StreamSubscription<InstallProgress>? _subscription;
+
+  /// Letzter Fehler und das Paket, zu dem er gehört.
   String? _error;
+  String? _errorPackage;
 
   @override
   void initState() {
@@ -79,6 +82,7 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
     setState(() {
       _busy = package.name;
       _error = null;
+      _errorPackage = package.name;
       _cancel = cancel;
       _progress = InstallProgress(InstallPhase.download, 0, package.size);
     });
@@ -113,6 +117,40 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
     );
   }
 
+  /// Detailpakete sind groß: Erst nach ausdrücklicher Bestätigung laden.
+  Future<void> _confirmAndInstall(RoutingPackage package) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: const Color(0xFF0F1320),
+        title: Text('${formatMb(package.size)} laden?',
+            style: const TextStyle(color: _textMain)),
+        content: Text(
+          'Detailpaket ${countryList(package.countries)}: '
+          '${formatMb(package.size)} Download, belegt danach '
+          '${formatMb(package.unpackedSize)}.\n\n'
+          'Am besten im WLAN. Ein Abbruch ist kein Problem: Beim nächsten '
+          'Mal geht es dort weiter.\n\n'
+          'GitHub sieht dabei, für welches Land du das Paket lädst.',
+          style: const TextStyle(color: _textMid, fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            style: TextButton.styleFrom(foregroundColor: _textMid),
+            child: const Text('Nein'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: TextButton.styleFrom(foregroundColor: _teal),
+            child: const Text('Ja, laden'),
+          ),
+        ],
+      ),
+    );
+    if (ok == true && mounted) _install(package);
+  }
+
   Future<void> _remove(String name) async {
     await widget.packages.remove(name);
     if (mounted) setState(() {});
@@ -120,8 +158,20 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final manifest = _manifest;
+    final installedDetails = widget.packages.installed
+        .where((p) => p.kind == PackageKind.detail)
+        .toList();
+    // Angebotene Detailpakete plus installierte, die nicht mehr angeboten
+    // werden (bleiben löschbar).
+    final detailNames = {
+      ...?manifest?.details.map((p) => p.name),
+      ...installedDetails.map((p) => p.name),
+    }.toList()
+      ..sort();
+
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(24, 20, 24, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -139,13 +189,52 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
               style: TextStyle(color: _textMid, fontSize: 13),
             ),
             const SizedBox(height: 16),
-            ..._basisSection(),
+            if (manifest == null && _manifestError != null) ...[
+              Text(_manifestError!,
+                  style: const TextStyle(color: _orange, fontSize: 13)),
+              TextButton(
+                onPressed: _loadManifest,
+                style: TextButton.styleFrom(foregroundColor: _teal),
+                child: const Text('Erneut versuchen'),
+              ),
+            ] else if (manifest == null)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 8),
+                child: Text('Lade Paketliste …',
+                    style: TextStyle(color: _textDim, fontSize: 13)),
+              ),
+            ..._packageSection(
+              title: 'Hauptstraßen Deutschland, Österreich, Schweiz',
+              description: 'Autobahnen bis Landesstraßen. Den Weg zur '
+                  'nächsten Hauptstraße zeigt die App nur als Richtung.',
+              installed: widget.packages.basis,
+              offered: manifest?.basis,
+              onInstall: _install,
+            ),
+            if (detailNames.isNotEmpty) ...[
+              const Divider(color: Color(0xFF1A2234), height: 32),
+              const Text('Detailpakete (optional)',
+                  style: TextStyle(
+                      color: _textMain,
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold)),
+              const SizedBox(height: 4),
+              const Text(
+                'Jede Straße eines Landes, auch die erste Meile. Groß, daher '
+                'nur auf deinen Wunsch. SafeRoute lädt sie nie von selbst.',
+                style: TextStyle(color: _textMid, fontSize: 13),
+              ),
+              for (final name in detailNames) ...[
+                const SizedBox(height: 16),
+                ..._detailSection(name, manifest, installedDetails),
+              ],
+            ],
             const SizedBox(height: 16),
             const Text(
               'Download von GitHub (Microsoft). GitHub sieht deine IP-Adresse, '
-              'aber nicht deinen Standort: Das Paket ist für alle gleich.\n'
-              'Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Das Paket kennt '
-              'keine Sperrungen nach seinem Stand.',
+              'aber nicht deinen Standort: Das Basispaket ist für alle gleich.\n'
+              'Kartendaten © OpenStreetMap-Mitwirkende (ODbL). Die Pakete '
+              'kennen keine Sperrungen nach ihrem Stand.',
               style: TextStyle(color: _textDim, fontSize: 12),
             ),
           ],
@@ -154,21 +243,42 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
     );
   }
 
-  List<Widget> _basisSection() {
-    final installed = widget.packages.basis;
-    final offered = _manifest?.basis;
-    final busy = _busy != null && _busy == (offered?.name ?? installed?.name);
+  List<Widget> _detailSection(
+    String name,
+    RoutingManifest? manifest,
+    List<InstalledPackage> installed,
+  ) {
+    final offered = manifest?.details.where((p) => p.name == name).firstOrNull;
+    final have = installed.where((p) => p.name == name).firstOrNull;
+    final countries = offered?.countries ?? have?.countries ?? const [];
+    return _packageSection(
+      title: 'Detail ${countryList(countries)}',
+      description: null,
+      installed: have,
+      offered: offered,
+      onInstall: _confirmAndInstall,
+    );
+  }
+
+  List<Widget> _packageSection({
+    required String title,
+    required String? description,
+    required InstalledPackage? installed,
+    required RoutingPackage? offered,
+    required void Function(RoutingPackage) onInstall,
+  }) {
+    final name = offered?.name ?? installed?.name;
+    final busy = _busy != null && _busy == name;
 
     return [
-      const Text('Hauptstraßen Deutschland, Österreich, Schweiz',
-          style: TextStyle(
+      Text(title,
+          style: const TextStyle(
               color: _textMain, fontSize: 15, fontWeight: FontWeight.w600)),
-      const SizedBox(height: 4),
-      const Text(
-        'Autobahnen bis Landesstraßen. Den Weg zur nächsten Hauptstraße '
-        'zeigt die App nur als Richtung.',
-        style: TextStyle(color: _textMid, fontSize: 13),
-      ),
+      if (description != null) ...[
+        const SizedBox(height: 4),
+        Text(description,
+            style: const TextStyle(color: _textMid, fontSize: 13)),
+      ],
       const SizedBox(height: 12),
       if (installed != null)
         _line('Installiert', 'Stand ${formatDate(installed.osmDate)}'),
@@ -176,20 +286,7 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
         _line('Verfügbar', 'Stand ${formatDate(offered.osmDate)}'),
         _line('Download', formatMb(offered.size)),
         _line('Speicherbedarf', formatMb(offered.unpackedSize)),
-      ] else if (_manifestError != null) ...[
-        Text(_manifestError!,
-            style: const TextStyle(color: _orange, fontSize: 13)),
-        TextButton(
-          onPressed: _loadManifest,
-          style: TextButton.styleFrom(foregroundColor: _teal),
-          child: const Text('Erneut versuchen'),
-        ),
-      ] else
-        const Padding(
-          padding: EdgeInsets.symmetric(vertical: 8),
-          child: Text('Lade Paketliste …',
-              style: TextStyle(color: _textDim, fontSize: 13)),
-        ),
+      ],
       if (busy && _progress != null) ...[
         const SizedBox(height: 8),
         LinearProgressIndicator(
@@ -203,7 +300,7 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
         Text(_progressText(_progress!),
             style: const TextStyle(color: _textDim, fontSize: 13)),
       ],
-      if (_error != null)
+      if (_error != null && _errorPackage == name)
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(_error!,
@@ -212,12 +309,13 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
       const SizedBox(height: 12),
       Row(
         children: [
-          Expanded(child: _primaryButton(installed, offered, busy)),
+          Expanded(
+              child: _primaryButton(installed, offered, busy, onInstall)),
           if (installed != null && !busy) ...[
             const SizedBox(width: 12),
             TextButton(
               style: TextButton.styleFrom(foregroundColor: _textMid),
-              onPressed: () => _remove(installed.name),
+              onPressed: _busy != null ? null : () => _remove(installed.name),
               child: const Text('Löschen'),
             ),
           ],
@@ -230,6 +328,7 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
     InstalledPackage? installed,
     RoutingPackage? offered,
     bool busy,
+    void Function(RoutingPackage) onInstall,
   ) {
     if (busy) {
       return OutlinedButton(
@@ -263,7 +362,7 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
       ),
       onPressed: offered == null || upToDate || _busy != null
           ? null
-          : () => _install(offered),
+          : () => onInstall(offered),
       child: Text(label),
     );
   }
@@ -289,6 +388,11 @@ class _RoutingPackageSheetState extends State<RoutingPackageSheet> {
         ),
       );
 }
+
+const _countryNames = {'DE': 'Deutschland', 'AT': 'Österreich', 'CH': 'Schweiz'};
+
+String countryList(List<String> codes) =>
+    codes.map((c) => _countryNames[c] ?? c).join(', ');
 
 String formatMb(int bytes) => '${(bytes / 1e6).round()} MB';
 

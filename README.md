@@ -15,7 +15,7 @@
 - **Grenzübergänge:** 69 aus OpenStreetMap abgeleitete Übergänge: 38 von Deutschland in alle neun Nachbarländer, dazu 31 aus Österreich und der Schweiz hinaus. Die App erkennt offline, in welchem der drei Länder man ist, und schlägt den nächsten Übergang (Luftlinie) aus diesem Land vor.
 - **Ziel wählbar:** „Ziel ändern“ zeigt die acht nächsten Übergänge — mit dem Hinweis, dass Übergänge geschlossen oder überlastet sein können
 - Routing über Valhalla (Open Source) — **schwere Gefahrenzonen werden als `exclude_polygons` umfahren**; gelingt das nicht, warnt die App sichtbar
-- **Offline-Routing (Android):** Nach Freigabe lädt die App ein Hauptstraßen-Paket für DE/AT/CH (SHA-256-geprüft, Stand sichtbar) und rechnet die Route auf dem Gerät. Start und Ziel verlassen das Gerät dann nicht
+- **Offline-Routing (Android):** Nach Freigabe lädt die App ein Hauptstraßen-Paket für DE/AT/CH (SHA-256-geprüft, Stand sichtbar) und rechnet die Route auf dem Gerät. Start und Ziel verlassen das Gerät dann nicht. Optional: Detailpaket je Land mit jeder Straße, nur nach Bestätigung
 - Gefahren-Overlay aus **sechs amtlichen Quellen** (`warnung.bund.de/api31`, BBK): MoWaS (das, was NINA anzeigt), KATWARN, BIWAPP, DWD, Länderübergreifendes Hochwasserportal, Polizeimeldungen
 - **Ehrliche Lageanzeige:**
   - Alter der Warndaten als Ampel: grün unter 30 Min., gelb bis 6 Std. (mit Uhrzeit), rot darüber oder ohne Daten
@@ -129,7 +129,7 @@ python3 tool/check_dependencies.py   # keine Tracking-/Analytics-/Werbe-SDKs
 python3 tool/check_licenses.py       # keine GPL/AGPL/LGPL (nach flutter pub get)
 ```
 
-Aktueller Stand: 169 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
+Aktueller Stand: 172 Tests (Unit + Widget), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
 
 ---
 

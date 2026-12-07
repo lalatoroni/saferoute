@@ -74,9 +74,10 @@ extension<T> on Stream<T> {
 String shaOf(List<int> b) => sha256.convert(b).toString();
 
 /// Baut ein Paket wie der Workflow: tar -> gzip -> Teile.
-({Map<String, Object?> manifest, Map<String, List<int>> files, List<int> tar})
-    buildPackage({int partSize = 400, String name = 'basis-dach'}) {
-  final tar = List<int>.generate(3000, (i) => (i * 7) % 251);
+({Map<String, Object?> entry, Map<String, List<int>> files, List<int> tar})
+    _package(String name, String kind, List<String> countries, int partSize,
+        int seed) {
+  final tar = List<int>.generate(3000, (i) => (i * 7 + seed) % 251);
   final gz = gzip.encode(tar);
   final files = <String, List<int>>{};
   final parts = <Map<String, Object?>>[];
@@ -86,6 +87,39 @@ String shaOf(List<int> b) => sha256.convert(b).toString();
     files[file] = chunk;
     parts.add({'file': file, 'size': chunk.length, 'sha256': shaOf(chunk)});
   }
+  return (
+    entry: {
+      'name': name,
+      'kind': kind,
+      'countries': countries,
+      'osm_date': '2026-12-01',
+      'format': 'valhalla-tar+gzip',
+      'size': gz.length,
+      'unpacked_size': tar.length,
+      'sha256': shaOf(gz),
+      'parts': parts,
+    },
+    files: files,
+    tar: tar,
+  );
+}
+
+/// Manifest mit Basispaket [name] und optional Detailpaketen je Land
+/// ([details], z. B. `['DE']` → `detail-de`). `tar` ist das Basispaket.
+({Map<String, Object?> manifest, Map<String, List<int>> files, List<int> tar})
+    buildPackage({
+  int partSize = 400,
+  String name = 'basis-dach',
+  List<String> details = const [],
+}) {
+  final basis = _package(name, 'basis', ['DE', 'AT', 'CH'], partSize, 0);
+  final files = {...basis.files};
+  final entries = [basis.entry];
+  for (final (i, c) in details.indexed) {
+    final d = _package('detail-${c.toLowerCase()}', 'detail', [c], partSize, i + 1);
+    files.addAll(d.files);
+    entries.add(d.entry);
+  }
   final manifest = <String, Object?>{
     'schema': 1,
     'release': 'routing-20261202-0317',
@@ -93,21 +127,9 @@ String shaOf(List<int> b) => sha256.convert(b).toString();
         'https://github.com/lalatoroni/saferoute/releases/download/routing-20261202-0317/',
     'valhalla': appValhallaVersion,
     'built_at': '2026-12-02T05:00:00Z',
-    'packages': [
-      {
-        'name': name,
-        'kind': 'basis',
-        'countries': ['DE', 'AT', 'CH'],
-        'osm_date': '2026-12-01',
-        'format': 'valhalla-tar+gzip',
-        'size': gz.length,
-        'unpacked_size': tar.length,
-        'sha256': shaOf(gz),
-        'parts': parts,
-      },
-    ],
+    'packages': entries,
   };
-  return (manifest: manifest, files: files, tar: tar);
+  return (manifest: manifest, files: files, tar: basis.tar);
 }
 
 /// Dio wie in der App (Allowlist), aber mit [fake] statt Netz.

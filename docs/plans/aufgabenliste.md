@@ -55,7 +55,7 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
     - [x] 2b. App: Manifest, Download mit Freigabe, SHA-256, Fortsetzen, Engine auf dem Gerät (Android)
     - [ ] 2c. iOS-Brücke für `valhalla-mobile`
   - [x] 3. Erste Meile als Luftlinie (A10, A11)
-  - [ ] 4. Optionales Detailpaket (nur auf Nutzerwunsch)
+  - [x] 4. Optionales Detailpaket (nur auf Nutzerwunsch)
 - [ ] Voller DACH-Kartendownload
 - [ ] GDACS als Quelle
 
