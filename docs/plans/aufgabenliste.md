@@ -1,6 +1,6 @@
 # SafeRoute – Aufgabenliste
 
-Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-Historie. Regeln: siehe [GUARDRAILS.md](../../GUARDRAILS.md) (IDs in Klammern).
+Stand: 07.12.2026 (On-Device-Routing #17 abgeschlossen). Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-Historie. Regeln: siehe [GUARDRAILS.md](../../GUARDRAILS.md) (IDs in Klammern).
 
 ## P0 – Phase 1 abschließen und Sicherheit
 - [x] Veraltete-Daten-Anzeige: gelb ab 30 min, rot ab 6 h (A2)
@@ -10,7 +10,8 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [x] Zentraler HTTP-Client mit Host-Allowlist (D2)
 - [x] D2-Lücke schließen: Kacheln auch ohne geöffneten Kachelspeicher über `createSafeDio()` laden
 - [x] Datenschutzpunkt Routing-/Kachelserver dokumentieren, Onboarding korrigieren (D3, D4)
-- [ ] Valhalla-Server mit HTTPS hosten, ohne Koordinaten-Logs (D3)
+- [x] ~~Valhalla-Server mit HTTPS hosten, ohne Koordinaten-Logs (D3)~~ entfällt: Routen rechnet das Gerät (#17)
+- [ ] On-Device-Routing auf echtem iPhone und echtem Android-Gerät testen (bisher nur Simulator/Emulator in CI)
 - [x] Entscheidung: Startposition wird nicht gerundet (D3)
 - [ ] Tile-Server wählen, `TILE_URL` setzen (Offline-Korridor)
 - [ ] Rechtlichen Disclaimer formulieren (F)
@@ -25,10 +26,10 @@ Stand: 05.12.2026. Quelle: README, SafeRoute_v02.md, Design-Dokument, Commit-His
 - [x] Zielpunkte auf die Grenzstraße legen (61 von 69, Rest ≤ ~1,5 km)
 - [ ] Fehlende AT/CH-Übergänge ergänzen (Karawanken, Nickelsdorf, Reschen, Arnoldstein, Drasenhofen, Genf-Bardonnex u. a.) und 8 ungenaue DE-Punkte nachziehen
 - [ ] iOS-Hintergrund-Sync (BGTaskScheduler)
-- [ ] README korrigieren („nur NINA, OSM" → 6 Quellen)
+- [x] README korrigieren („nur NINA, OSM" → 6 Quellen)
 - [ ] Veraltete „Nächste Schritte" in SafeRoute_v02.md aufräumen
 - [ ] Sync-Latenz messen (Ziel ≤ 15 min)
-- [ ] D1-CI-Skript: Allowlist für Pakete, kein Analytics/Tracking
+- [x] D1-CI-Skript: Allowlist für Pakete, kein Analytics/Tracking (`tool/check_dependencies.py`)
 - [x] Lizenzprüfung für Abhängigkeiten in CI (E7)
 
 ## P2 – Vor einem Launch

@@ -1,6 +1,6 @@
 # Goal: On-Device-Routing fertigstellen (#17)
 
-Stand: 07.12.2026
+Stand: 07.12.2026 — **erledigt.** Gemergt über #20 und #28 (enthält #23–#26), Issue #17 geschlossen. Offen: Test auf echten Geräten (siehe Aufgabenliste).
 
 ## Ziel
 SafeRoute berechnet Routen **komplett auf dem Gerät**. Kein Routing-Server mehr,
