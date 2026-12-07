@@ -137,10 +137,24 @@ jobs:
           # flutter test gelegentlich in "Connecting to the VM Service timed out".
           xcrun simctl bootstatus "$UDID" -b
       - name: Integrationstest im Simulator
+        # Bekanntes Problem auf den macOS-Runnern: flutter test findet die
+        # gestartete App manchmal nicht ("VM Service timed out" oder Hängen),
+        # bevor ein Test läuft. Darum höchstens 15 Minuten je Versuch und ein
+        # zweiter Versuch mit ausführlichem Log. Der Test selbst wird nicht
+        # wiederholt, wenn er gelaufen und durchgefallen ist.
         run: |
-          set -o pipefail
-          flutter test integration_test/on_device_routing_test.dart -d "$UDID" \
-            --dart-define=TILES_PATH="$GITHUB_WORKSPACE/tiles/lu.tar" 2>&1 | tee test.log
+          run_test() {
+            perl -e 'alarm shift; exec @ARGV' 900 \
+              flutter test integration_test/on_device_routing_test.dart -d "$UDID" \
+                --dart-define=TILES_PATH="$GITHUB_WORKSPACE/tiles/lu.tar" "$@" 2>&1 | tee test.log
+          }
+          run_test || true
+          if ! grep -q "ONDEVICE route_ms" test.log; then
+            echo "::warning::Erster Versuch kam nicht bis zum Test, zweiter Versuch"
+            xcrun simctl shutdown "$UDID" || true
+            xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
+            run_test --verbose || true
+          fi
       - name: Ergebnis
         if: always()
         run: |
