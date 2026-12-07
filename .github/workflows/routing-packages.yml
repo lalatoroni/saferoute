@@ -1,0 +1,263 @@
+name: Routing-Pakete (#17)
+
+# Baut die Offline-Routing-Pakete aus OpenStreetMap und veröffentlicht sie als
+# GitHub-Release. Die App lädt sie nach Freigabe durch den Nutzer selbst:
+#   1. Manifest:  releases/download/routing-aktuell/manifest.json
+#   2. Teile aus dem datierten Release (base_url im Manifest), SHA-256-geprüft
+#
+# Pakete:
+#   basis-dach  Hauptstraßen (motorway–secondary) für DE, AT, CH – immer
+#   detail-de/at/ch  komplettes Straßennetz je Land – nur auf Nutzerwunsch
+#
+# Im Pull Request wird nur ein kleiner Probelauf (Saarland) gebaut und geprüft,
+# nichts veröffentlicht.
+
+on:
+  schedule:
+    - cron: "17 3 2 * *"   # monatlich am 2., Geofabrik-Extrakte sind dann frisch
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/routing-packages.yml"
+      - "tool/routing_manifest.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: routing-packages-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # Kachelformat muss zur Valhalla-Version der App passen (valhalla-mobile 0.6.6).
+  VALHALLA_IMAGE: ghcr.io/valhalla/valhalla:3.9.2
+  VALHALLA_VERSION: 3.9.2
+  # Geofabrik lehnt Verbindungen von GitHub-Runnern zeitweise ab
+  # ("Failed to connect"); openstreetmap.fr dient als Spiegel.
+  GEOFABRIK: https://download.geofabrik.de/europe
+  OSMFR: https://download.openstreetmap.fr/extracts/europe
+  # GitHub erlaubt max. 2 GiB je Release-Datei.
+  PART_SIZE: 1900M
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.m.outputs.matrix }}
+      tag: ${{ steps.m.outputs.tag }}
+      publish: ${{ steps.m.outputs.publish }}
+    steps:
+      - id: m
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            # Probe mit echten Ländern, damit auch Zusammenführen und Spiegel
+            # getestet werden; Schweiz ist das kleinste der drei.
+            M='[{"name":"probe-basis","kind":"basis","countries":"AT,CH","regions":"at ch"},
+                {"name":"probe-detail","kind":"detail","countries":"CH","regions":"ch"}]'
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+          else
+            M='[{"name":"basis-dach","kind":"basis","countries":"DE,AT,CH","regions":"de at ch"},
+                {"name":"detail-de","kind":"detail","countries":"DE","regions":"de"},
+                {"name":"detail-at","kind":"detail","countries":"AT","regions":"at"},
+                {"name":"detail-ch","kind":"detail","countries":"CH","regions":"ch"}]'
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+          # jq statt tr: Leerzeichen in "regions" ("de at ch") müssen erhalten bleiben.
+          echo "matrix=$(echo "$M" | jq -c .)" >> "$GITHUB_OUTPUT"
+          echo "tag=routing-$(date -u +%Y%m%d-%H%M)" >> "$GITHUB_OUTPUT"
+
+  prepare:
+    # Entwurf-Release: Teile sind erst öffentlich, wenn alles fertig ist.
+    needs: plan
+    if: needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --latest=false \
+            --title "Routing-Pakete $TAG" \
+            --notes "Offline-Routing-Pakete (Valhalla $VALHALLA_VERSION) aus OpenStreetMap-Daten. © OpenStreetMap-Mitwirkende, ODbL. Automatisch gebaut, siehe .github/workflows/routing-packages.yml."
+
+  build:
+    needs: [plan, prepare]
+    if: always() && needs.plan.result == 'success' && needs.prepare.result != 'failure'
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write
+    strategy:
+      fail-fast: true
+      matrix:
+        pkg: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.plan.outputs.tag }}
+      NAME: ${{ matrix.pkg.name }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Platz schaffen
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          sudo mkdir -p /mnt/work && sudo chown "$USER" /mnt/work
+          df -h / /mnt
+
+      - name: osmium installieren
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq osmium-tool
+
+      - name: OSM-Extrakte laden (Geofabrik, sonst Spiegel)
+        env:
+          REGIONS: ${{ matrix.pkg.regions }}
+        run: |
+          cd /mnt/work
+          declare -A SRC=([de]=germany [at]=austria [ch]=switzerland)
+          OLDEST=""
+          for r in $REGIONS; do
+            f="${SRC[$r]}-latest.osm.pbf"
+            curl -sSfL --retry 2 --retry-all-errors --retry-delay 20 -o "$r.osm.pbf" "$GEOFABRIK/$f" \
+              || { echo "Geofabrik nicht erreichbar, nehme Spiegel für $r"; \
+                   curl -sSfL --retry 6 --retry-all-errors --retry-delay 30 -o "$r.osm.pbf" "$OSMFR/$f"; }
+            D=$(osmium fileinfo -g header.option.osmosis_replication_timestamp "$r.osm.pbf" | cut -c1-10)
+            [ -n "$D" ] || D=$(osmium fileinfo -g header.option.timestamp "$r.osm.pbf" | cut -c1-10)
+            [ -n "$D" ] || D=$(date -u +%Y-%m-%d)
+            echo "$r: $(du -h "$r.osm.pbf" | cut -f1), Stand $D"
+            # Das Paket ist so alt wie sein ältester Bestandteil.
+            if [ -z "$OLDEST" ] || [[ "$D" < "$OLDEST" ]]; then OLDEST="$D"; fi
+          done
+          echo "OSM_DATE=$OLDEST" >> "$GITHUB_ENV"
+
+      - name: Nur Hauptstraßen (Basispaket)
+        if: matrix.pkg.kind == 'basis'
+        run: |
+          cd /mnt/work
+          for f in ??.osm.pbf; do
+            osmium tags-filter "$f" \
+              w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link \
+              -o "f-$f" && mv "f-$f" "$f"
+          done
+
+      - name: Länder zusammenführen
+        # Ziel heißt bewusst nicht "xx.osm.pbf": sonst träfe das rm unten auch die Ausgabe.
+        run: |
+          cd /mnt/work
+          n=$(ls ??.osm.pbf | wc -l)
+          if [ "$n" -gt 1 ]; then osmium merge ??.osm.pbf -o input.osm.pbf && rm ??.osm.pbf; else mv ??.osm.pbf input.osm.pbf; fi
+          du -h input.osm.pbf
+
+      - name: Valhalla-Kacheln bauen
+        run: |
+          docker run --rm --user 0 -v /mnt/work:/data --entrypoint bash "$VALHALLA_IMAGE" -c '
+            set -e
+            cd /data
+            valhalla_build_config --mjolnir-tile-dir /data/tiles --mjolnir-tile-extract /data/pkg.tar --mjolnir-concurrency 4 > valhalla.json
+            valhalla_build_tiles -c valhalla.json input.osm.pbf
+            valhalla_build_extract -c valhalla.json -v
+            chmod -R a+rwX /data'
+
+      - name: Packen, teilen, Manifest-Fragment
+        run: |
+          cd /mnt/work
+          rm -rf tiles input.osm.pbf
+          UNPACKED=$(stat -c %s pkg.tar)
+          gzip -6 -c pkg.tar > "$NAME.tar.gz" && rm pkg.tar
+          split -b "$PART_SIZE" -d -a 2 "$NAME.tar.gz" "$NAME.tar.gz.part"
+          python3 "$GITHUB_WORKSPACE/tool/routing_manifest.py" fragment \
+            "$NAME" "${{ matrix.pkg.kind }}" "${{ matrix.pkg.countries }}" "$OSM_DATE" \
+            "$UNPACKED" "$NAME.tar.gz" "$NAME".tar.gz.part*
+          mkdir -p frag && cp "$NAME.json" frag/
+          {
+            echo "### $NAME (OSM-Stand $OSM_DATE)"
+            echo "| Datei | Größe |"; echo "|---|---|"
+            for f in "$NAME".tar.gz "$NAME".tar.gz.part*; do echo "| $f | $(du -h "$f" | cut -f1) |"; done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Teile hochladen
+        if: needs.plan.outputs.publish == 'true'
+        run: gh release upload "$TAG" /mnt/work/"$NAME".tar.gz.part* --repo "$GITHUB_REPOSITORY"
+
+      - name: Probe-Dateien aufheben (nur PR)
+        if: needs.plan.outputs.publish != 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: parts-${{ matrix.pkg.name }}
+          path: /mnt/work/${{ matrix.pkg.name }}.tar.gz.part*
+          retention-days: 3
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frag-${{ matrix.pkg.name }}
+          path: /mnt/work/frag/${{ matrix.pkg.name }}.json
+          retention-days: 3
+
+  publish:
+    needs: [plan, build]
+    if: always() && needs.build.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ needs.plan.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: frag-*
+          merge-multiple: true
+          path: frag
+      - name: Manifest zusammenführen
+        run: |
+          python3 tool/routing_manifest.py merge "$TAG" \
+            "https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/" \
+            "$VALHALLA_VERSION" frag/*.json > manifest.json
+          python3 tool/routing_manifest.py check manifest.json
+          python3 -c "import json;m=json.load(open('manifest.json'));print('\n'.join(f'| {p[\"name\"]} | {p[\"kind\"]} | {\",\".join(p[\"countries\"])} | {p[\"size\"]/1e6:.0f} MB | {len(p[\"parts\"])} |' for p in m['packages']))" > rows.md
+          { echo "### Manifest $TAG"; echo "| Paket | Art | Länder | Größe | Teile |"; echo "|---|---|---|---|---|"; cat rows.md; } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Probe – Prüfsummen gegen echte Dateien (nur PR)
+        if: needs.plan.outputs.publish != 'true'
+        uses: actions/download-artifact@v4
+        with:
+          pattern: parts-*
+          merge-multiple: true
+          path: parts
+      - name: Probe prüfen (nur PR)
+        if: needs.plan.outputs.publish != 'true'
+        run: python3 tool/routing_manifest.py check manifest.json parts
+
+      - name: Veröffentlichen
+        if: needs.plan.outputs.publish == 'true'
+        run: |
+          R="--repo $GITHUB_REPOSITORY"
+          gh release upload "$TAG" manifest.json $R
+          gh release edit "$TAG" --draft=false --latest=false $R
+          # Fester Einstiegspunkt für die App: nur das Manifest, wird ersetzt.
+          gh release view routing-aktuell $R >/dev/null 2>&1 || \
+            gh release create routing-aktuell $R --latest=false --prerelease \
+              --title "Routing-Pakete – aktuelles Manifest" \
+              --notes "Zeigt auf die jeweils neuesten Routing-Pakete. Wird automatisch ersetzt."
+          gh release upload routing-aktuell manifest.json --clobber $R
+
+      - name: Alte Pakete aufräumen (die letzten 3 bleiben)
+        if: needs.plan.outputs.publish == 'true'
+        run: |
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 100 --json tagName,isDraft \
+            --jq '.[] | select(.isDraft|not) | .tagName' \
+            | grep -E '^routing-[0-9]{8}-[0-9]{4}$' | sort -r | tail -n +4 \
+            | while read -r t; do gh release delete "$t" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY"; done
+
+  cleanup-failed:
+    # Scheitert ein Paket, bleibt kein halber Entwurf liegen.
+    needs: [plan, prepare, build, publish]
+    if: failure() && needs.plan.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - run: gh release delete "${{ needs.plan.outputs.tag }}" --cleanup-tag --yes --repo "$GITHUB_REPOSITORY" || true
