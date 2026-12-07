@@ -133,6 +133,9 @@ jobs:
           print(next(x['udid'] for k, v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
+          # Warten, bis der Simulator ganz hochgefahren ist. Sonst läuft
+          # flutter test gelegentlich in "Connecting to the VM Service timed out".
+          xcrun simctl bootstatus "$UDID" -b
       - name: Integrationstest im Simulator
         run: |
           set -o pipefail
