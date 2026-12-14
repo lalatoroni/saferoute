@@ -1,6 +1,6 @@
 # SafeRoute – Projektkonzept
 **Offline-KI-Fluchtrouten-App für die Zivilbevölkerung**
-Version 0.3 | Juli 2026 | Status: Phase 1 in Umsetzung (konsolidiert: Stack, KI-Scope und Gewichtungslogik mit Design-Doc abgeglichen; Social-Routing entschärft)
+Version 0.4 | Dezember 2026 | Status: Phase 1 in Umsetzung (On-Device-Routing umgesetzt, #17)
 
 ---
 
@@ -162,7 +162,7 @@ Alles andere ist kein KI-Problem.
 |---|---|
 | GPS-Daten | Nur lokal gespeichert, nie in Cloud |
 | Nutzerprofil | Opt-in, lokal verschlüsselt |
-| Social-Media-Daten | Nur als anonymes Routing-Signal, nie gespeichert, nie an Nutzer ausgegeben |
+| Social-Media-Daten | Nur Anzeige-Layer (Phase 3a); Routing-Einfluss gesperrt bis zum Red-Team-Gate (C1). Nie gespeichert, nie an Nutzer ausgegeben |
 | DSGVO | Datenschutz-Folgenabschätzung (DSFA) vor Launch |
 | Haftung | Klarer Disclaimer: App ist Hilfestellung, keine Garantie |
 | OSM-Lizenz | ODbL-Attribution in der App |
@@ -268,13 +268,13 @@ SafeRoute ist und bleibt Open Source — nicht als Marketingstrategie, sondern a
 
 ## 13. Nächste Schritte
 
-- [ ] GitHub Repository anlegen (`saferoute`) – Public, MIT-Lizenz
-- [ ] README mit Vision, Warum und Roadmap schreiben
-- [ ] Flutter-Grundgerüst aufsetzen
-- [ ] OSM-Karte DACH herunterladen und integrieren
-- [ ] KI-Scope schriftlich fixieren (3 Funktionen – vor erster Codezeile)
-- [ ] Onboarding-Screen als Datentransparenz-Statement formulieren
-- [ ] Ersten Verhaltenstest planen (10 Probanden, simulierter Stress, Phase 1 Ende)
+Erledigt: Repository (public, MIT), README, Flutter-Grundgerüst, OSM-Karte, KI-Scope fixiert, Onboarding als Datentransparenz-Statement, On-Device-Routing (#17).
+
+Offen (Details und Prioritäten: [docs/plans/aufgabenliste.md](docs/plans/aufgabenliste.md)):
+
+- [ ] On-Device-Routing auf echtem iPhone und echtem Android-Gerät testen
+- [ ] Tile-Server wählen, `TILE_URL` setzen
+- [ ] Ersten Verhaltenstest planen und durchführen (10 Probanden, simulierter Stress, Phase 1 Ende)
 - [ ] Haltungsdokument schreiben: Was tun wir, wenn Interessen kommen?
 - [ ] Rechtlichen Disclaimer formulieren
 - [ ] Ersten Entwicklungspartner / Mitstreiter suchen
@@ -283,4 +283,5 @@ SafeRoute ist und bleibt Open Source — nicht als Marketingstrategie, sondern a
 
 *Dokument erstellt: April 2026 | Version 0.3 (Juli 2026) | Überarbeitet nach Beratungsrunden 1–4*
 *Änderungen v0.3: Routing-Engine einheitlich Valhalla (statt GraphHopper); KI-Scope-Liste mit Design-Doc abgeglichen (dieses Dokument ist die Quelle der Wahrheit); Social-Signale in Phase 3a nur als Anzeige-Layer, Routing-Einfluss erst nach Red-Team-Gate (Phase 3b); unverifizierte Signale nie mit Routing-Einfluss; „100% offline / ohne Strom"-Formulierung korrigiert; X-API-Kosten realistisch eingestuft.*
+*Änderungen v0.4: Routing läuft auf dem Gerät (Valhalla über `valhalla-mobile`, iOS ab 16.4); Routing-Pakete werden per CI gebaut und als GitHub-Release veröffentlicht; kein Routing-Server mehr (#17).*
 *Nächste Review: nach Phase 1 (Verhaltenstest abgeschlossen)*

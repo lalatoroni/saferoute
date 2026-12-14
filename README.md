@@ -25,7 +25,7 @@
 - **Offline-Karte:** betrachtete Kacheln werden lokal gespeichert, der Korridor entlang der Route lässt sich vorab sichern
 - Warndaten lokal gecacht (SQLite): Refresh bei jedem App-Start, letzte bekannte Lage bleibt ohne Netz sichtbar
 - Background-Sync alle 15 Minuten (WorkManager, **nur Android** — iOS folgt)
-- Kein Konto, keine Cloud, keine Werbung; Netzwerkzugriffe nur zu drei erlaubten Servern
+- Kein Konto, keine Cloud, keine Werbung; Netzwerkzugriffe nur zu drei Arten von Servern (Warndaten des Bundes, Kachelserver, GitHub-Releases für Routing-Pakete)
 
 **Was Phase 1 noch nicht kann (ehrlich):**
 
@@ -126,7 +126,7 @@ python3 tool/check_dependencies.py   # keine Tracking-/Analytics-/Werbe-SDKs
 python3 tool/check_licenses.py       # keine GPL/AGPL/LGPL (nach flutter pub get)
 ```
 
-Aktueller Stand: 173 Tests (Unit + Widget), dazu ein Integrationstest auf Android-Emulator und iOS-Simulator (`integration_test/`), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
+Aktueller Stand: Unit- und Widget-Tests (Anzahl: siehe CI), dazu ein Integrationstest auf Android-Emulator und iOS-Simulator (`integration_test/`), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
 
 ---
 
