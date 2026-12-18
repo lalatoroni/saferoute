@@ -126,7 +126,7 @@ python3 tool/check_dependencies.py   # keine Tracking-/Analytics-/Werbe-SDKs
 python3 tool/check_licenses.py       # keine GPL/AGPL/LGPL (nach flutter pub get)
 ```
 
-Aktueller Stand: Unit- und Widget-Tests (Anzahl: siehe CI), dazu ein Integrationstest auf Android-Emulator und iOS-Simulator (`integration_test/`), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
+Aktueller Stand: 173 Unit- und Widget-Tests (lokal mit Flutter 3.44.9 geprüft), dazu ein Integrationstest auf Android-Emulator und iOS-Simulator (`integration_test/`), `flutter analyze` ohne Befund. Die CI (GitHub Actions, Flutter 3.44.9) führt alle vier Prüfungen bei jedem Pull Request aus; ohne grüne CI ist kein Merge auf `main` möglich.
 
 ---
 

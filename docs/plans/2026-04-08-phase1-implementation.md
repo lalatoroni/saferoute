@@ -1,5 +1,7 @@
 # SafeRoute Phase 1 Implementation Plan
 
+> **Historisch, überholt durch #17 (On-Device-Routing):** Der hier beschriebene Routing-Server (`valhalla.mapbox.com`, `VALHALLA_BASE_URL`) ist entfernt. Gültig ist der aktuelle Stand auf `main` und [aufgabenliste.md](aufgabenliste.md).
+
 > **For Claude:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task.
 
 **Goal:** Lauffähige Flutter-App mit Offline-OSM-Karte, NINA/KATWARN-Gefahren-Overlay, Valhalla-Routing (API-basiert in Phase 1), automatischer Grenzerkennung per GPS und den zwei Kern-Screens (Onboarding + Navigation).

@@ -8,7 +8,7 @@ Alle nennenswerten Änderungen an SafeRoute. Scope-Änderungen (GUARDRAILS E4) v
 - Grenzübergänge korrigiert: 11 von 14 Punkten lagen nicht an einer deutschen Grenze. Jetzt 38 geprüfte Übergänge in alle 9 Nachbarländer (#9)
 - Totalausfall aller Warnquellen wurde ohne Hinweis angezeigt (#5)
 - Ein fehlerhafter Feed-Eintrag brach den Sync ab; nicht ladbare Warnpolygone verschwanden still (#7)
-- Onboarding und README versprachen „kein Upload" der Route, obwohl Start und Ziel an den Routing-Server gehen (#10)
+- Onboarding und README versprachen „kein Upload" der Route, obwohl Start und Ziel an den Routing-Server gehen (#10; Server inzwischen entfernt, #17)
 
 ### Neu
 - Routing-Server entfernt (#17, Schritt 5): Routen rechnet nur noch das Gerät, Start und Ziel verlassen es nie (D3 erledigt). Ohne Paket zeigt die App einen klaren Hinweis zum Einrichten. `VALHALLA_BASE_URL` entfällt

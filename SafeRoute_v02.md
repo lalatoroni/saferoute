@@ -166,7 +166,7 @@ Alles andere ist kein KI-Problem.
 | DSGVO | Datenschutz-Folgenabschätzung (DSFA) vor Launch |
 | Haftung | Klarer Disclaimer: App ist Hilfestellung, keine Garantie |
 | OSM-Lizenz | ODbL-Attribution in der App |
-| App Store | DSA-konforme Impressum + Datenschutzerklärung |
+| Verteilung | Kein App Store (Entscheidung Dezember 2026): Installation aus dem Quellcode auf eigene Verantwortung. Impressum und Datenschutzerklärung bleiben vorgesehen |
 | Open Source | Vollständige Code-Transparenz auf GitHub – ethische Grundlage, keine PR-Maßnahme |
 
 ---
@@ -210,7 +210,7 @@ Phase 3b – Social-Routing-Einfluss (nur nach bestandenem Gate)
 └── Verhaltenstest: mit vs. ohne Social Routing
 
 Phase 4 – Skalierung (ab Monat 10)            [ggf. Prototype Fund]
-├── iOS + Android App Store Launch
+├── Veröffentlichung als Quellcode-Release (kein App Store)
 ├── Mehrsprachigkeit (DE/AT/CH/EN)
 ├── Post-Krisen-Feedback-Schleife aktivieren
 └── Barrierefreiheit prüfen (große Schrift, Kontrast, Screenreader)
