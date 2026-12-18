@@ -8,8 +8,8 @@ import '../routing/routing_manifest.dart';
 /// SafeRoute spricht nur mit wenigen, bekannten Servern: dem
 /// Warn-Aggregator des Bundes, dem konfigurierten Kachelserver und
 /// GitHub-Releases für die Routing-Pakete. Routen rechnet das Gerät selbst
-/// (Issue #17): Es gibt keinen Routing-Server mehr. Alles andere wird blockiert, bevor eine
-/// Verbindung entsteht — so kann kein späteres Paket oder kein Tippfehler
+/// (Issue #17): Es gibt keinen Routing-Server mehr. Alles andere wird
+/// blockiert, bevor eine Verbindung entsteht — so kann kein späteres Paket oder kein Tippfehler
 /// unbemerkt Standortdaten an einen fremden Host schicken.
 class NetworkPolicy {
   /// Warn-Aggregator des BBK (`warnung.bund.de/api31`).
